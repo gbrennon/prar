@@ -28,14 +28,12 @@ from pr_auto_reviewer.presentation.tui.capabilities_screen import CapabilitiesSc
 from pr_auto_reviewer.presentation.tui.general_settings_screen import (
     GeneralSettingsScreen,
 )
+from pr_auto_reviewer.presentation.tui.log_screen import LogScreen
 from pr_auto_reviewer.presentation.tui.navigation import NavigationMode
 from pr_auto_reviewer.presentation.tui.quit_confirmation_screen import (
     QuitConfirmationScreen,
 )
 from pr_auto_reviewer.presentation.tui.repositories_screen import RepositoriesScreen
-from pr_auto_reviewer.presentation.tui.screen_directory_screen import (
-    ScreenDirectoryScreen,
-)
 from pr_auto_reviewer.presentation.tui.settings_models import (
     RepositoryCredentialStatus,
     SettingsSnapshot,
@@ -402,7 +400,9 @@ class TestStatusDashboard:
             capabilities=(capability,),
         )
 
-        async with StatusDashboard(lambda: snapshot).run_test() as pilot:
+        async with StatusDashboard(
+            lambda: snapshot, log_provider=lambda: "service started"
+        ).run_test() as pilot:
             assert "PID: 1234" in str(pilot.app.query_one("#daemon-details").render())
             assert "Cycle: 9" in str(pilot.app.query_one("#daemon-details").render())
             assert "github:acme/widget" in str(
@@ -434,6 +434,13 @@ class TestStatusDashboard:
             capabilities = str(pilot.app.screen.query_one("#capabilities").render())
             assert "reviewer" in capabilities
             assert "17s" in capabilities
+            await pilot.press("escape")
+
+            await pilot.press("l")
+            assert isinstance(pilot.app.screen, LogScreen)
+            assert "service started" in pilot.app.screen.query_one(
+                "#logs"
+            ).render_line(0).text
             await pilot.press("escape")
 
     @pytest.mark.asyncio
@@ -522,20 +529,15 @@ class TestStatusDashboard:
 
 
 @pytest.mark.asyncio
-async def test_screen_directory_follows_cli_groups() -> None:
+async def test_n_key_keeps_dashboard_active() -> None:
     snapshot = DaemonStatusSnapshot(None, False, (), ())
 
     async with StatusDashboard(
         lambda: snapshot, settings=FakeSettings(), log_provider=lambda: ""
     ).run_test() as pilot:
+        dashboard = pilot.app.screen
         await pilot.press("n")
-        assert isinstance(pilot.app.screen, ScreenDirectoryScreen)
-        screen = pilot.app.screen
-        screen.query_one("#screen-group").value = "repo"
-        await pilot.pause()
-        screen.query_one("#screen-entry").value = "repositories"
-        await pilot.pause()
-        assert isinstance(pilot.app.screen, RepositoriesScreen)
+        assert pilot.app.screen is dashboard
 
 
 @pytest.mark.asyncio
