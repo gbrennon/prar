@@ -165,7 +165,7 @@ class TestDashboardClarity:
 
         async with StatusDashboard(
             lambda: snapshot, settings=settings
-        ).run_test() as pilot:
+        ).run_test(size=(80, 20)) as pilot:
             await pilot.press("g")
             assert isinstance(pilot.app.screen, RepositoriesScreen)
             layout = pilot.app.screen.query_one(
@@ -176,6 +176,11 @@ class TestDashboardClarity:
                 "#repository-components", NavigationContainer
             )
             assert components.orientation is NavigationOrientation.HORIZONTAL
+            bar = pilot.app.screen.query_one("KeyHintBar")
+            assert (
+                bar.region.y + bar.region.height
+                == pilot.app.screen.region.y + pilot.app.screen.region.height
+            )
             assert "reviewer: missing" in str(
                 pilot.app.screen.query_one("#registered-repositories").render()
             )
