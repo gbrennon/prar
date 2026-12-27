@@ -74,6 +74,10 @@ move focus between controls.
 - `Ctrl-p` is reserved for previous-control movement; the command palette is
   available with `Ctrl-Shift-p`.
 
+On the review conversation screen, the review, session, and file selectors form one
+horizontally navigable row. Long transcript lines remain unwrapped and can be read
+with horizontal movement in Vim or Emacs navigation modes.
+
 Press `?` to open a modal showing the active mode's bindings and orientation rules. The
 mode's back key dismisses the modal without leaving the underlying screen.
 
