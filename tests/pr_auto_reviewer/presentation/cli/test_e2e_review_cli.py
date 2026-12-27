@@ -321,7 +321,7 @@ class TestReviewCliJsonOutput:
         payload = self._extract_json(output)
 
         assert set(payload) == self._TOP_LEVEL_KEYS
-        assert payload["verdict"] == "changes_requested"
+        assert payload["verdict"] == "approved"
         assert payload["reason"]
         assert payload["summary"]
         assert payload["model_used"] == "code-review:latest"

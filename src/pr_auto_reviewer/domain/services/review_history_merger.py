@@ -7,7 +7,6 @@ from dataclasses import replace
 from ..entities.review_finding import ReviewFinding
 from ..value_objects.code_review import CodeReview
 from ..value_objects.review_audit_result import ReviewAuditResult
-from ..value_objects.review_verdict import ReviewVerdict
 from ..value_objects.sub_review_guardrails import SubReviewGuardrails
 from .review_finding_factory import ReviewFindingFactory
 from .review_history_entry_merger import ReviewHistoryEntryMerger
@@ -49,12 +48,7 @@ class ReviewHistoryMerger:
         praise = self._merge_praise(review.praise, reserved)
         merged_items = list(audited_items) + fresh_items
         merged_suggestions = list(audited_suggestions) + fresh_suggestions
-        derived_verdict = SubReviewGuardrails().verdict_for(merged_items)
-        verdict = (
-            ReviewVerdict.CHANGES_REQUESTED
-            if review.verdict is ReviewVerdict.CHANGES_REQUESTED
-            else derived_verdict
-        )
+        verdict = SubReviewGuardrails().reconcile(review.verdict, merged_items)
         return replace(
             review,
             items=merged_items,
