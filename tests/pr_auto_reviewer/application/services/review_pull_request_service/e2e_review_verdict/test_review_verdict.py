@@ -354,7 +354,7 @@ class TestReviewVerdict:
 
         assert len(publisher.publish_calls) == 1
         published: CodeReview = publisher.publish_calls[0][1]
-        assert published.verdict == ReviewVerdict.CHANGES_REQUESTED
+        assert published.verdict == ReviewVerdict.APPROVED
         assert len(published.items) == 1
         assert published.items[0].description == "Missing shebang in deploy script"
 

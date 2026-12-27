@@ -75,10 +75,10 @@ class RepositoriesScreen(SnapshotDetailScreen):
                     classes="detail-panel",
                 )
             yield Static("", id="error")
-            yield KeyHintBar(
-                self._navigation_mode,
-                (("m", "Manage repositories"), ("escape", "Back")),
-            )
+        yield KeyHintBar(
+            self._navigation_mode,
+            (("m", "Manage repositories"), ("escape", "Back")),
+        )
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id == "repository-filter":

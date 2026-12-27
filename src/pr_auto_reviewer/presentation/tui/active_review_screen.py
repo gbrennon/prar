@@ -6,7 +6,7 @@ from typing import ClassVar
 
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.widgets import Input, RichLog, Select, Static
+from textual.widgets import Input, Select, Static
 
 from pr_auto_reviewer.application.dtos.responses.daemon_status_snapshot import (
     DaemonStatusSnapshot,
@@ -22,8 +22,11 @@ from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
 )
 from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
 from pr_auto_reviewer.presentation.tui.navigation import (
+    NavigationContainer,
     NavigationInput,
     NavigationMode,
+    NavigationOrientation,
+    NavigationRichLog,
     NavigationSelect,
 )
 from pr_auto_reviewer.presentation.tui.snapshot_detail_screen import (
@@ -40,6 +43,14 @@ class ActiveReviewScreen(SnapshotDetailScreen):
     #conversation-search { margin: 0 1; }
     NavigationSelect { margin: 0 1; }
     #conversation-view { margin: 1; padding: 1; height: 1fr; min-height: 12; }
+    #conversation-selectors {
+        width: 100%;
+        height: auto;
+    }
+    #conversation-selectors > NavigationSelect {
+        width: 1fr;
+        min-width: 0;
+    }
     #conversation-path { margin: 0 1; color: $text-muted; }
     """
     BINDINGS: ClassVar[list[Binding]] = [
@@ -73,11 +84,20 @@ class ActiveReviewScreen(SnapshotDetailScreen):
             id="conversation-search",
             mode=self._navigation_mode,
         )
-        yield NavigationSelect([], id="review-select", mode=self._navigation_mode)
-        yield NavigationSelect([], id="session-select", mode=self._navigation_mode)
-        yield NavigationSelect([], id="file-select", mode=self._navigation_mode)
+        with NavigationContainer(
+            id="conversation-selectors",
+            orientation=NavigationOrientation.HORIZONTAL,
+        ):
+            yield NavigationSelect([], id="review-select", mode=self._navigation_mode)
+            yield NavigationSelect([], id="session-select", mode=self._navigation_mode)
+            yield NavigationSelect([], id="file-select", mode=self._navigation_mode)
         yield Static("No conversation selected", id="conversation-path")
-        yield RichLog(id="conversation-view", markup=False, wrap=False)
+        yield NavigationRichLog(
+            id="conversation-view",
+            markup=False,
+            wrap=False,
+            mode=self._navigation_mode,
+        )
         yield Static("", id="error")
         yield KeyHintBar(
             self._navigation_mode,
@@ -215,10 +235,10 @@ class ActiveReviewScreen(SnapshotDetailScreen):
     def _show_content(self, path: Path, content: str, live: bool = False) -> None:
         label = "Watching" if live else "Reading"
         self.query_one("#conversation-path", Static).update(f"{label}: {path}")
-        view = self.query_one("#conversation-view", RichLog)
+        view = self.query_one("#conversation-view", NavigationRichLog)
         if live and path != self._last_live_path:
-            view.write(f"\n--- {path.name} ---")
-            view.write(content or "(empty conversation)")
+            self._write_content(view, f"\n--- {path.name} ---")
+            self._write_content(view, content or "(empty conversation)")
         elif (
             live
             and path == self._last_live_path
@@ -227,12 +247,19 @@ class ActiveReviewScreen(SnapshotDetailScreen):
         ):
             appended = content[len(self._last_live_content) :]
             if appended:
-                view.write(appended)
+                self._write_content(view, appended)
         else:
             view.clear()
-            view.write(content or "(empty conversation)")
+            self._write_content(view, content or "(empty conversation)")
         self._last_live_content = content
         self._last_live_path = path if live else None
+
+    @classmethod
+    def _write_content(cls, view: NavigationRichLog, content: str) -> None:
+        """Write content with enough width to preserve horizontal overflow."""
+        lines = content.splitlines() or [content]
+        width = max(view.size.width, *(len(line) for line in lines))
+        view.write(content, width=width)
 
     def _matches_review(self, review: ConversationReview, query: str) -> bool:
         if not query or query in review.identifier.casefold():
@@ -253,10 +280,10 @@ class ActiveReviewScreen(SnapshotDetailScreen):
         for selector_id in ("review-select", "session-select", "file-select"):
             self.query_one(f"#{selector_id}", NavigationSelect).set_options([])
         self.query_one("#conversation-path", Static).update("No conversation selected")
-        self.query_one("#conversation-view", RichLog).clear()
+        self.query_one("#conversation-view", NavigationRichLog).clear()
 
     def _clear_file_selector(self) -> None:
         self._selected_file = None
         self.query_one("#file-select", NavigationSelect).set_options([])
         self.query_one("#conversation-path", Static).update("No conversation files")
-        self.query_one("#conversation-view", RichLog).clear()
+        self.query_one("#conversation-view", NavigationRichLog).clear()

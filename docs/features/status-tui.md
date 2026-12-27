@@ -10,10 +10,13 @@
 | `s` | Cycle sorting by platform, repository, or status |
 | `r` | Refresh immediately |
 | `p` | Pause or resume automatic refresh |
+| `i` | Open the review conversation screen |
+| `g` | Open the repositories screen |
+| `c` | Open the capabilities screen |
+| `l` | Open the logs screen |
 | `e` | Open the settings screen |
-| `n` | Open the grouped screen directory |
 
-The dashboard displays daemon state, allowed repositories, API capabilities, active review progress, errors, and the last refresh time. Press `n` to open the screen directory, which groups nested screens under the same `repo`, `review`, `config`, and `daemon` concepts used by the CLI. Redirected or non-interactive output uses the plain-text status report instead of Textual.
+The dashboard displays daemon state, allowed repositories, API capabilities, active review progress, errors, and the last refresh time. Redirected or non-interactive output uses the plain-text status report instead of Textual.
 
 ## Settings screen
 
@@ -70,6 +73,10 @@ move focus between controls.
 - Text objects and word motions are not implemented.
 - `Ctrl-p` is reserved for previous-control movement; the command palette is
   available with `Ctrl-Shift-p`.
+
+On the review conversation screen, the review, session, and file selectors form one
+horizontally navigable row. Long transcript lines remain unwrapped and can be read
+with horizontal movement in Vim or Emacs navigation modes.
 
 Press `?` to open a modal showing the active mode's bindings and orientation rules. The
 mode's back key dismisses the modal without leaving the underlying screen.
