@@ -22,7 +22,13 @@ from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
     ConversationFile,
     ConversationReview,
 )
-from pr_auto_reviewer.presentation.tui.navigation import NavigationMode
+from pr_auto_reviewer.presentation.tui.navigation import (
+    NavigationContainer,
+    NavigationMode,
+    NavigationOrientation,
+    NavigationRichLog,
+    NavigationSelect,
+)
 
 
 class FakeConversationBrowser:
@@ -114,6 +120,65 @@ class TestActiveReviewScreen:
             await pilot.pause()
             assert "verifier line" in screen.query_one("#conversation-view", RichLog).render_line(0).text
             assert "02-verifier.md" in str(screen.query_one("#conversation-path").render())
+
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("mode", "next_key", "previous_key"),
+        (
+            (NavigationMode.VIM, "l", "h"),
+            (NavigationMode.EMACS, "right", "left"),
+        ),
+    )
+    async def test_selectors_navigate_as_one_horizontal_group(
+        self,
+        snapshot: DaemonStatusSnapshot,
+        mode: NavigationMode,
+        next_key: str,
+        previous_key: str,
+    ) -> None:
+        browser = FakeConversationBrowser()
+        screen = ActiveReviewScreen(lambda: snapshot, mode, browser)
+
+        async with ReviewApp(screen).run_test() as pilot:
+            await pilot.pause()
+            selectors = screen.query_one("#conversation-selectors", NavigationContainer)
+            assert selectors.orientation is NavigationOrientation.HORIZONTAL
+            assert tuple(
+                selector.id for selector in selectors.query(NavigationSelect)
+            ) == ("review-select", "session-select", "file-select")
+            screen.query_one("#review-select", NavigationSelect).focus()
+
+            await pilot.press(next_key)
+            assert pilot.app.focused.id == "session-select"
+            await pilot.press(next_key)
+            assert pilot.app.focused.id == "file-select"
+            await pilot.press(previous_key)
+            assert pilot.app.focused.id == "session-select"
+
+    @pytest.mark.asyncio
+    async def test_transcript_supports_horizontal_and_vertical_vim_scrolling(
+        self, snapshot: DaemonStatusSnapshot
+    ) -> None:
+        browser = FakeConversationBrowser()
+        browser.contents[browser.first.path] = (
+            f"{'x' * 160}\n" + "\n".join(f"row {index}" for index in range(40))
+        )
+        screen = ActiveReviewScreen(lambda: snapshot, NavigationMode.VIM, browser)
+
+        async with ReviewApp(screen).run_test(size=(60, 20)) as pilot:
+            await pilot.pause()
+            view = screen.query_one("#conversation-view", NavigationRichLog)
+            view.focus()
+            view.scroll_to(y=0, animate=False)
+            await pilot.pause()
+            initial_y = view.scroll_y
+            assert view.scroll_x == 0
+            await pilot.press("l")
+            assert view.virtual_size.width > view.size.width
+            assert view.scroll_x > 0
+            await pilot.press("j")
+            assert view.scroll_y > initial_y
 
     def test_matching_review_without_browser_returns_false(self, snapshot: DaemonStatusSnapshot) -> None:
         screen = ActiveReviewScreen(lambda: snapshot)
