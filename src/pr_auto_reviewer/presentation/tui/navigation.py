@@ -8,7 +8,7 @@ from textual.containers import Container
 from textual.events import Key
 from textual.screen import Screen
 from textual.widget import Widget
-from textual.widgets import Button, Input, Select
+from textual.widgets import Button, Input, RichLog, Select
 
 
 class NavigationEventHandler(Protocol):
@@ -308,6 +308,50 @@ class NavigationSelect(Select):
         return None
 
 
+class NavigationRichLog(RichLog):
+    """Rich log with explicit keyboard scrolling for each navigation mode."""
+
+    def __init__(
+        self,
+        *args: object,
+        mode: NavigationMode = NavigationMode.ARROWS,
+        **kwargs: object,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self._navigation_mode = mode
+
+    def set_navigation_mode(self, mode: NavigationMode) -> None:
+        """Change the keyboard navigation mode."""
+        self._navigation_mode = mode
+
+    async def _on_key(self, event: Key) -> None:
+        movement = self._movement_for_key(event.key)
+        if movement is None:
+            await super()._on_key(event)
+            return
+        self.scroll_relative(x=movement[0], y=movement[1], animate=False)
+        NavigationInput._consume(event)
+
+    def _movement_for_key(self, key: str) -> tuple[int, int] | None:
+        if self._navigation_mode is NavigationMode.VIM:
+            return {
+                "h": (-1, 0),
+                "l": (1, 0),
+                "k": (0, -1),
+                "j": (0, 1),
+            }.get(key)
+        if self._navigation_mode is NavigationMode.EMACS:
+            return {
+                "left": (-1, 0),
+                "right": (1, 0),
+                "up": (0, -1),
+                "down": (0, 1),
+                "ctrl+p": (0, -1),
+                "ctrl+n": (0, 1),
+            }.get(key)
+        return None
+
+
 class NavigationButton(Button):
     """Button that participates in Vim and Emacs focus navigation."""
 
@@ -373,7 +417,8 @@ class NavigationScreen(Screen[None]):
         self._navigation_mode = mode
         for widget in self.query("*"):
             if isinstance(
-                widget, (NavigationInput, NavigationSelect, NavigationButton)
+                widget,
+                (NavigationInput, NavigationSelect, NavigationRichLog, NavigationButton),
             ):
                 widget.set_navigation_mode(mode)
 
