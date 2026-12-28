@@ -57,6 +57,7 @@ class TestReviewExecutionRequiresFinding:
             ),
             logger=SimpleNamespace(debug=lambda _: None),
             review_publisher=SimpleNamespace(),
+            review_artifact_sink=None,
             command_bus=SimpleNamespace(dispatch=lambda *_: None),
         )
         execution = ReviewExecution(cast(ReviewPullRequestDependencies, dependencies))
