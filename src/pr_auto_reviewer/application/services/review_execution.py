@@ -47,7 +47,9 @@ class ReviewExecution:
         self._runner = ReviewRunner(dependencies, history_policy)
         self._enricher = ReviewResultEnricher()
         self._publication = ReviewPublication(
-            dependencies.review_publisher, dependencies.logger
+            dependencies.review_publisher,
+            dependencies.logger,
+            dependencies.review_artifact_sink,
         )
 
     def run(self, command: ReviewPullRequestCommand) -> ReviewExecutionResult:
