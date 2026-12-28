@@ -10,6 +10,9 @@ from pr_auto_reviewer.application.dtos.responses.daemon_status_snapshot import (
 from pr_auto_reviewer.application.ports.outbound.git_credential_provider_port import (
     GitCredentialProviderPort,
 )
+from pr_auto_reviewer.application.ports.outbound.review_artifact_sink_port import (
+    ReviewArtifactSinkPort,
+)
 from pr_auto_reviewer.application.services.daemon_runtime_state_event_handler import (
     DaemonRuntimeStateEventHandler,
 )
@@ -77,6 +80,9 @@ from pr_auto_reviewer.infrastructure.git_credentials import (
     InteractiveGitCredentialPrompter,
 )
 from pr_auto_reviewer.infrastructure.git_platform.git_provider import GitProvider
+from pr_auto_reviewer.infrastructure.ipc.unix_socket_review_artifact_sink import (
+    UnixSocketReviewArtifactSink,
+)
 from pr_auto_reviewer.infrastructure.persistence.json_daemon_runtime_state_store import (
     JsonDaemonRuntimeStateStore,
 )
@@ -275,7 +281,10 @@ class CompositionRoot:
             return
         self.container.local_repository.credentials = credentials
 
-    def _wire_issue_services(self) -> ProcessIssueCommandsService:
+    def _wire_issue_services(
+        self,
+        review_artifact_sink: ReviewArtifactSinkPort,
+    ) -> ProcessIssueCommandsService:
         c = self.container
         issue_content_preparation = IssueContentPreparationService(
             chat_port=c.chat_client,
@@ -296,6 +305,7 @@ class CompositionRoot:
             pr_repository=c.pr_repository,
             comment_reader=c.comment_reader,
             comment_publisher=c.comment_publisher,
+            review_artifact_sink=review_artifact_sink,
             issue_command_parser=IssueCommandParser(),
             command_bus=c.command_bus,
             logger=c.logger_port,
@@ -308,6 +318,10 @@ class CompositionRoot:
             if self._notifier_override is not None
             else c.notifier
         )
+        review_artifact_sink = UnixSocketReviewArtifactSink(
+            AppPaths.state_dir() / "review.sock",
+            c.logger_port,
+        )
         review_service = ReviewPullRequestService(
             ReviewPullRequestDependencies(
                 pr_repository=c.pr_repository,
@@ -316,13 +330,14 @@ class CompositionRoot:
                 llm_review=c.llm_review,
                 review_publisher=c.review_publisher,
                 logger=c.logger_port,
+                review_artifact_sink=review_artifact_sink,
                 token_verifier=c.token_verifier,
                 command_bus=c.command_bus,
                 conversation_logger=c.conversation_logger,
                 plan=c.review_plan,
             )
         )
-        process_commands_service = self._wire_issue_services()
+        process_commands_service = self._wire_issue_services(review_artifact_sink)
         item_parser = ReviewFindingParser()
         list_allowed_repos = ListAllowedRepositoriesService(
             ConfiguredRepositoryAllowListEntries(c.config.repos_allow_list)
