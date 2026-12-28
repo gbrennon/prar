@@ -2,6 +2,9 @@ import logging
 import sys
 from pathlib import Path
 
+from pr_auto_reviewer.application.dtos.published_review_artifact import (
+    PublishedReviewArtifact,
+)
 from pr_auto_reviewer.application.ports.outbound.review_publisher_port import (
     ReviewPublisherPort,
 )
@@ -39,7 +42,7 @@ class TerminalReviewPublisherAdapter(ReviewPublisherPort):
         pr_id: PullRequestId,
         review: CodeReview,
         diff: PullRequestDiff | None = None,
-    ) -> None:
+    ) -> tuple[PublishedReviewArtifact, ...]:
         body = self._body_renderer.render(review)
         json_text = self._serializer.serialize(review)
 
@@ -69,3 +72,10 @@ class TerminalReviewPublisherAdapter(ReviewPublisherPort):
             dest_path.parent.mkdir(parents=True, exist_ok=True)
             dest_path.write_text(output)
             logger.info("Review written to %s", dest_path)
+        return (
+            PublishedReviewArtifact(
+                pr_id=pr_id,
+                body=body,
+                publication_kind="terminal",
+            ),
+        )
