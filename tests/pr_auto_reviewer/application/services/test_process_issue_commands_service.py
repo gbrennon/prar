@@ -6,6 +6,9 @@ from datetime import UTC, datetime
 
 import pytest
 
+from pr_auto_reviewer.application.dtos.published_review_artifact import (
+    PublishedReviewArtifact,
+)
 from pr_auto_reviewer.application.dtos.requests.process_issue_commands_request import (
     ProcessIssueCommandsRequest,
 )
@@ -107,6 +110,17 @@ class FakeCommentPublisher:
         if self._error is not None:
             raise self._error
         self.post_calls.append((pr_id, body))
+
+
+class FakeReviewArtifactSink:
+    """Fake sink recording artifacts delivered after comments publish."""
+
+    def __init__(self) -> None:
+        self.artifacts: list[PublishedReviewArtifact] = []
+
+    def publish(self, artifact: PublishedReviewArtifact) -> None:
+        self.artifacts.append(artifact)
+
 
 class RecordingCommandBus:
     def __init__(self) -> None:
@@ -314,12 +328,14 @@ class TestProcessIssueCommandsService:
             ]
         )
         publisher = FakeCommentPublisher()
+        artifact_sink = FakeReviewArtifactSink()
         bus = InMemoryCommandBus()
 
         service = ProcessIssueCommandsService(
             pr_repository=fake_repo,
             comment_reader=fake_reader,
             comment_publisher=publisher,
+            review_artifact_sink=artifact_sink,
             issue_command_parser=IssueCommandParser(),
             command_bus=bus,
             logger=FakeLogger(),
@@ -331,6 +347,14 @@ class TestProcessIssueCommandsService:
         assert saved.dismissed_item_ids == frozenset({"suggestion-1"})
         assert saved.created_issue_item_ids == frozenset()
         assert "Dismissed" in publisher.post_calls[0][1]
+        assert artifact_sink.artifacts == [
+            PublishedReviewArtifact(
+                pr_id=_pr_id,
+                body=publisher.post_calls[0][1],
+                publication_kind="comment",
+                event=None,
+            )
+        ]
 
     def test_does_not_create_duplicate_issue_for_repeated_item_commands(
         self,
@@ -532,12 +556,14 @@ class TestProcessIssueCommandsService:
             ]
         )
         logger = FakeLogger()
+        artifact_sink = FakeReviewArtifactSink()
         service = ProcessIssueCommandsService(
             pr_repository=fake_repo,
             comment_reader=fake_reader,
             comment_publisher=FakeCommentPublisher(
                 RuntimeError("publisher offline")
             ),
+            review_artifact_sink=artifact_sink,
             issue_command_parser=IssueCommandParser(),
             command_bus=InMemoryCommandBus(),
             logger=logger,
@@ -551,6 +577,7 @@ class TestProcessIssueCommandsService:
                 "Failed to publish command response for owner/repo#42: publisher offline",
             )
         ]
+        assert artifact_sink.artifacts == []
 
     def test_mixed_create_command_with_blocking_id_is_atomic(
         self, _pr_id: PullRequestId, _sha: CommitSha
