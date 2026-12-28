@@ -14,6 +14,9 @@ from pr_auto_reviewer.domain.value_objects.review_verdict import ReviewVerdict
 from pr_auto_reviewer.infrastructure.github.github_review_publisher import (
     GithubReviewPublisher,
 )
+from pr_auto_reviewer.infrastructure.review_publishers.github_verdict_event_mapper import (
+    GithubVerdictEventMapper,
+)
 from pr_auto_reviewer.infrastructure.review_publishers.review_body_renderer import (
     ReviewBodyRenderer,
 )
@@ -427,7 +430,7 @@ index def456..ghi789 100644
             reason="test reason",
         )
         pr_id = PullRequestId(repository="o/r", number=1)
-        adapter.publish(pr_id, review)
+        artifacts = adapter.publish(pr_id, review)
         review_calls = [p for p in post_payloads if "/reviews" in p[0]]
         comment_calls = [p for p in post_payloads if "/comments" in p[0]]
         assert len(review_calls) == 1
@@ -437,6 +440,51 @@ index def456..ghi789 100644
         assert "Blocking" in review_body
         assert "Nit" not in review_body
         assert "Nit" in comment_body
+        assert [artifact.publication_kind for artifact in artifacts] == [
+            "formal_review",
+            "comment",
+        ]
+        assert [artifact.pr_id for artifact in artifacts] == [pr_id, pr_id]
+        assert artifacts[0].event == "REQUEST_CHANGES"
+        assert artifacts[0].body == review_body
+        assert artifacts[1].event is None
+        assert artifacts[1].body == comment_body
+
+    def test_comment_only_returns_comment_artifact(
+        self, patched_private_client, monkeypatch,
+    ):
+        post_payloads = []
+
+        def fake_post(path, body, *, repo=None):
+            post_payloads.append((path, body))
+            return {"id": 1}
+
+        monkeypatch.setattr(patched_private_client, "post", fake_post)
+        adapter = GitReviewPublisherAdapter(
+            _BODY, patched_private_client, patched_private_client,
+        )
+        review = CodeReview(
+            verdict=ReviewVerdict.APPROVED,
+            summary="s",
+            items=[],
+            model_used="m",
+            reason="test reason",
+        )
+        pr_id = PullRequestId(repository="o/r", number=1)
+        monkeypatch.setattr(
+            GithubVerdictEventMapper,
+            "map",
+            lambda self, verdict: "COMMENT",
+        )
+
+        artifacts = adapter.publish(pr_id, review)
+
+        assert len(artifacts) == 1
+        assert artifacts[0].publication_kind == "comment"
+        assert artifacts[0].event is None
+        assert artifacts[0].pr_id == pr_id
+        assert artifacts[0].body == post_payloads[0][1]["body"]
+
     def test_build_inline_comments_skips_suggestion_without_file(
         self, patched_private_client, monkeypatch,
     ):

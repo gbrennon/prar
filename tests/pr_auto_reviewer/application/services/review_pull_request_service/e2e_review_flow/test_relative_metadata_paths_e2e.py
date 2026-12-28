@@ -3,6 +3,9 @@ from typing import Any
 
 import pytest
 
+from pr_auto_reviewer.application.dtos.published_review_artifact import (
+    PublishedReviewArtifact,
+)
 from pr_auto_reviewer.application.dtos.requests.review_pull_request_request import (
     ReviewPullRequestRequest,
 )
@@ -147,8 +150,9 @@ class ReviewPublisherFake(ReviewPublisherPort):
         pr_id: PullRequestId,
         review,
         diff: PullRequestDiff | None = None,
-    ) -> None:
+    ) -> tuple[PublishedReviewArtifact, ...]:
         self.review = review
+        return ()
 
 
 @pytest.mark.e2e

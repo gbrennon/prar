@@ -67,7 +67,10 @@ world does it.
   implementations; they coordinate domain objects and dispatch commands.
 - **Outbound ports** — `Protocol` classes declaring the I/O the
   application needs (changeset fetch, LLM review, review publish,
-  persistence, conversation logging, …). Method signatures are contracts.
+  review-artifact sink, persistence, conversation logging, …). Method signatures
+  are contracts. The publisher returns the exact rendered bodies that were
+  successfully emitted; the optional artifact sink receives those bodies only
+  after publication succeeds.
 - Each use-case service implements an inbound `Protocol` with exactly
   one public operation: `execute`.
 - **Serializers / handlers** — turn domain objects into payloads or
@@ -83,6 +86,7 @@ implementations of infrastructure concerns:
 
 - Git host clients (Forgejo/Codeberg, GitHub) and their publishers/readers.
 - LLM adapters (OpenAI-compatible) and prompt fragments/renderers.
+- IPC adapters, including the best-effort Unix-domain review-artifact sink.
 - Persistence (JSON file repository, rate-limit/token/state stores).
 - Command bus and event bus, conversation logger, tool execution,
   notifiers.
@@ -95,7 +99,8 @@ test fake implementing it must change in the same commit.
 
 Entry points only:
 
-- CLI runner and polling daemon.
+- CLI runner, polling daemon, and the notification-only `review listen`
+  presentation command.
 - The DI container and composition root — the **only** place concrete
   implementations are wired to ports.
 
@@ -125,8 +130,11 @@ Entry points only:
 7. Findings verification drops items that do not survive re-checking
    against source.
 8. The publisher renders the body and posts a formal review or comment
-   (platform-specific), and the use case persists the PR without discarding
-   prior `CodeReview` snapshots.
+   (platform-specific), returning one artifact per successful emitted body.
+9. The optional Unix-socket sink receives those artifacts in publication order;
+   transport failure is logged and does not change publication success.
+10. The use case persists the PR without discarding prior `CodeReview`
+    snapshots.
 
 ### Review-item lifecycle
 

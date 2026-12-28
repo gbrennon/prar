@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from pr_auto_reviewer.application.ports.outbound.review_artifact_sink_port import (
+    ReviewArtifactSinkPort,
+)
 from pr_auto_reviewer.application.ports.outbound.review_publisher_port import (
     ReviewPublisherPort,
 )
@@ -17,9 +20,15 @@ from pr_auto_reviewer.domain.value_objects.pull_request_diff import PullRequestD
 class ReviewPublication:
     """Publish a review and record its immutable platform metadata."""
 
-    def __init__(self, publisher: ReviewPublisherPort, logger: LoggerPort) -> None:
+    def __init__(
+        self,
+        publisher: ReviewPublisherPort,
+        logger: LoggerPort,
+        review_artifact_sink: ReviewArtifactSinkPort | None = None,
+    ) -> None:
         self._publisher = publisher
         self._logger = logger
+        self._review_artifact_sink = review_artifact_sink
 
     def publish_and_record(
         self,
@@ -30,7 +39,10 @@ class ReviewPublication:
     ) -> PullRequest:
         """Publish review evidence and return the updated aggregate."""
         self._logger.info("Publishing review to platform...")
-        self._publisher.publish(command.pr_id, review, diff)
+        artifacts = self._publisher.publish(command.pr_id, review, diff)
+        if self._review_artifact_sink is not None:
+            for artifact in artifacts:
+                self._review_artifact_sink.publish(artifact)
         if command.review_request_event_id is not None:
             pr = pr.record_review_request_event(command.review_request_event_id)
         if command.latest_review_id is not None:

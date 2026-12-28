@@ -190,6 +190,34 @@ class TestCliServiceCommands:
         required_argument = "config_command" if group == "config" else "command"
         assert f"the following arguments are required: {required_argument}" in error
 
+    def test_listen_dispatches_without_bootstrap(self, tmp_path) -> None:
+        socket_path = tmp_path / "review.sock"
+        with (
+            patch(
+                "pr_auto_reviewer.presentation.cli.command_line_interface.ReviewListener",
+            ) as listener,
+            patch(
+                "pr_auto_reviewer.presentation.cli.command_line_interface.bootstrap",
+            ) as bootstrap,
+        ):
+            CommandLineInterface().run(
+                [
+                    "review",
+                    "listen",
+                    "--repo",
+                    "owner/name",
+                    "--pr",
+                    "7",
+                    "--socket",
+                    str(socket_path),
+                ],
+            )
+
+        listener.assert_called_once()
+        assert listener.call_args.args == (socket_path, "owner/name", 7)
+        listener.return_value.run.assert_called_once_with()
+        bootstrap.assert_not_called()
+
     def test_watch_mode_clears_stale_once_flag(self) -> None:
         with (
             patch.dict(os.environ, {}, clear=True),

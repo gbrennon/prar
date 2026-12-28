@@ -7,8 +7,10 @@ import getpass
 import os
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any
 
+from pr_auto_reviewer.infrastructure.config.app_paths import AppPaths
 from pr_auto_reviewer.infrastructure.conversation_browser import FileConversationBrowser
 
 from ..composition_root import (
@@ -18,6 +20,7 @@ from ..composition_root import (
     show_status,
     status_snapshot,
 )
+from ..ipc.review_listener import ReviewListener
 from ..tui.navigation import NavigationMode
 from ..tui.navigation_controller import NavigationController
 from ..tui.status_dashboard import StatusDashboard
@@ -88,6 +91,15 @@ class CommandLineInterface:
             command.add_argument("-p", "--pr", required=True, type=int)
             command.add_argument("--force", action="store_true")
             command.add_argument("-v", "--verbose", action="store_true")
+        listen = commands.add_parser(
+            "listen", help="Display reviews delivered over a Unix socket",
+        )
+        listen.add_argument("--repo", required=True)
+        listen.add_argument("--pr", required=True, type=int)
+        listen.add_argument(
+            "--socket",
+            default=str(AppPaths.state_dir() / "review.sock"),
+        )
 
     def _add_config_parser(self, groups: Any) -> None:
         config = groups.add_parser("config", help="Read and write application settings")
@@ -118,6 +130,13 @@ class CommandLineInterface:
             return
         if args.group == "review" and args.command == "watch":
             self._handle_watch(args)
+            return
+        if args.group == "review" and args.command == "listen":
+            ReviewListener(
+                Path(args.socket),
+                args.repo,
+                args.pr,
+            ).run()
             return
         if args.group == "config":
             raise SystemExit(SettingsCli().run(self._build_config_argv(args)))
