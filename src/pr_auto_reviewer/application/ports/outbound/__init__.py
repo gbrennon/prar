@@ -32,6 +32,7 @@ from .pull_request_repository_port import PullRequestRepositoryPort
 from .reason_factory_port import ReasonFactoryPort
 from .repository_context_port import RepositoryContextPort
 from .response_parser_port import ResponseParserPort
+from .review_artifact_sink_port import ReviewArtifactSinkPort
 from .review_checkpoint_store_port import ReviewCheckpointStorePort
 from .review_publisher_port import ReviewPublisherPort
 from .review_reader_port import ReviewReaderPort
@@ -71,6 +72,7 @@ __all__ = [
     "ReasonFactoryPort",
     "RepositoryContextPort",
     "ResponseParserPort",
+    "ReviewArtifactSinkPort",
     "ReviewCheckpointStorePort",
     "ReviewPublisherPort",
     "ReviewReaderPort",
