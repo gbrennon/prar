@@ -26,12 +26,15 @@ src/pr_auto_reviewer/
 │   │   ├── __init__.py
 │   │   ├── polling_daemon.py       # Polling daemon
 │   │   └── polling_daemon_config.py
-│   └── ports/
+│   ├── ports/
 │       ├── __init__.py
 │       ├── open_pull_request.py
 │       ├── repo_info.py
 │       ├── pr_lister_port.py
 │       └── repo_lister_port.py
+│   └── ipc/
+│       ├── __init__.py
+│       └── review_listener.py
 ├── application/
 │   ├── __init__.py
 │   ├── ports/
@@ -249,6 +252,9 @@ src/pr_auto_reviewer/
 │   │   ├── review_body_renderer.py
 │   │   ├── _shared.py
 │   │   └── _review_processor.py
+│   ├── ipc/
+│   │   ├── __init__.py
+│   │   └── unix_socket_review_artifact_sink.py
 │   ├── forgejo/
 │   │   ├── __init__.py
 │   │   ├── forgejo_review_publisher.py
