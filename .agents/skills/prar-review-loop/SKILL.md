@@ -98,7 +98,11 @@ with the actual application behavior and run a focused regression check. Then:
 After each fix, command, or review, re-read the latest IPC artifacts and PR state.
 When findings are terminal but the PR is still open, keep listening and use
 `pr-interaction` to poll PR state and current-head CI. Continue through new
-commits or late review artifacts.
+commits or late review artifacts. Do not repeat a review at the same head:
+each `CHANGES_REQUESTED` cycle must produce a new commit, a verified triage
+command, or a documented blocker. After two consecutive cycles with the same
+unresolved finding and no new evidence, stop the loop and report the blocker
+instead of spinning indefinitely.
 
 When the forge confirms the PR is merged, track merge-commit checks with
 `pr-interaction` until they are terminal. Apply the repository's bounded rerun
