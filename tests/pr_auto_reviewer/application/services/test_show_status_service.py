@@ -60,7 +60,7 @@ class FakeProcessLiveness:
 
 
 class TestShowStatusService:
-    def test_shows_suspended_api_capability_without_secret_value(self) -> None:
+    def test_status_output_excludes_api_capability_details(self) -> None:
         state_port = FakeProcessLiveness(False)
         capability = ApiAccessCapability(
             platform="github",
@@ -93,15 +93,10 @@ class TestShowStatusService:
             StatusSnapshotMapper().from_payload(response.snapshot)
         )
 
-        assert "API Access Capabilities" in output
-        assert "GITHUB_TOKEN_acme_REVIEWER" in output
-        assert "\\n" not in output
-        assert "  - forgejo:" in output
-        assert "    - manager / FORGEJO_MANAGER_TOKEN:" in output
-        assert "available" not in output
-        assert "      - gbrennon/example" in output
-        assert "    - reviewer / GITHUB_TOKEN_acme_REVIEWER: suspended (1h 00m remaining)" in output
-        assert "      - acme/widgets" in output
+        assert "Daemon: STOPPED" in output
+        assert "API Access Capabilities" not in output
+        assert "GITHUB_TOKEN_acme_REVIEWER" not in output
+        assert "FORGEJO_MANAGER_TOKEN" not in output
         assert "rate-limit-secret" not in output
 
     def test_shows_idle_waiting_status(self) -> None:
@@ -129,7 +124,7 @@ class TestShowStatusService:
 
         assert "Daemon: RUNNING (PID 1234)" in output
         assert "Status: IDLE / WAITING" in output
-        assert "  - unscoped:\n    - owner:\n      - repo-a\n      - repo-b" in output
+        assert "Allowed Repositories" not in output
         assert "Next cycle" in output
 
     def test_uses_injected_poll_interval_over_stale_runtime_value(self) -> None:
@@ -155,7 +150,7 @@ class TestShowStatusService:
         assert snapshot.runtime_status.poll_interval_seconds == 600
         assert "Poll interval: 600s" in StatusTextFormatter().format(snapshot)
 
-    def test_groups_allowed_repositories_by_platform_and_organization(self) -> None:
+    def test_status_output_excludes_allowed_repositories(self) -> None:
         state_port = FakeProcessLiveness(False)
         service = ShowStatusService(
             runtime_state=state_port,
@@ -173,11 +168,9 @@ class TestShowStatusService:
             )
         )
 
-        assert "Allowed Repositories (3):\n  - forgejo:" in output
-        assert "    - gbrennon:\n      - ephact\n      - LocalNar" in output
-        assert "  - github:\n    - forging-blocks-org:\n      - forging-blocks" in output
+        assert "Allowed Repositories" not in output
 
-    def test_normalizes_codeberg_and_deduplicates_repository_count(self) -> None:
+    def test_status_output_excludes_normalized_allowed_repositories(self) -> None:
         state_port = FakeProcessLiveness(False)
         service = ShowStatusService(
             runtime_state=state_port,
@@ -194,10 +187,7 @@ class TestShowStatusService:
             )
         )
 
-        assert "Allowed Repositories (1):" in output
-        assert "  - forgejo:" in output
-        assert "      - ephact" in output
-        assert "  - codeberg:" not in output
+        assert "Allowed Repositories" not in output
 
     def test_shows_reviewing_status_with_phase_and_subagent(self) -> None:
         state_port = FakeProcessLiveness(True)
