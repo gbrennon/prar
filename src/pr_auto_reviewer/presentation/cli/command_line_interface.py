@@ -25,6 +25,7 @@ from ..tui.navigation import NavigationMode
 from ..tui.navigation_controller import NavigationController
 from ..tui.status_dashboard import StatusDashboard
 from .settings_cli import SettingsCli
+from .usage_argument_parser import UsageArgumentParser
 
 SERVICE_NAME = "prar.service"
 
@@ -42,7 +43,7 @@ class CommandLineInterface:
         self._dispatch(args)
 
     def _build_parser(self) -> argparse.ArgumentParser:
-        parser = argparse.ArgumentParser(
+        parser = UsageArgumentParser(
             prog="prar", description="PR AI Auto-Reviewer"
         )
         groups = parser.add_subparsers(dest="group")

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 import logging
 import sys
 import time
@@ -61,6 +60,8 @@ from pr_auto_reviewer.infrastructure.client.http_request_counter import (
 )
 from pr_auto_reviewer.presentation.ports import PrListerPort
 
+from .usage_argument_parser import UsageArgumentParser
+
 logger = logging.getLogger(__name__)
 
 
@@ -98,7 +99,7 @@ class CliRunner:
 
     def run(self, argv: list[str]) -> int:
         """Run the CLI with the given arguments."""
-        parser = argparse.ArgumentParser(prog="prar")
+        parser = UsageArgumentParser(prog="prar")
         subparsers = parser.add_subparsers(dest="command", required=True)
 
         subparsers.add_parser("review", help="Force review a specific PR")
@@ -142,7 +143,7 @@ class CliRunner:
             return 1
 
     def _run_review(self, argv: list[str]) -> int:
-        parser = argparse.ArgumentParser(prog="prar review")
+        parser = UsageArgumentParser(prog="prar review")
         parser.add_argument("--repo", required=True, help="Repository (owner/repo)")
         parser.add_argument("--pr", required=True, type=int, help="PR number")
         parser.add_argument(
@@ -329,7 +330,7 @@ class CliRunner:
         return f"{minutes}m {seconds:02d}s"
 
     def _run_process_commands(self, argv: list[str]) -> int:
-        parser = argparse.ArgumentParser(prog="prar process-commands")
+        parser = UsageArgumentParser(prog="prar process-commands")
         parser.add_argument("--repo", required=True, help="Repository (owner/repo)")
         parser.add_argument("--pr", required=True, type=int, help="PR number")
         parser.add_argument(
@@ -393,7 +394,7 @@ class CliRunner:
             return 1
 
     def _run_list_items(self, argv: list[str]) -> int:
-        parser = argparse.ArgumentParser(prog="prar list-items")
+        parser = UsageArgumentParser(prog="prar list-items")
         parser.add_argument("--repo", required=True, help="Repository (owner/repo)")
         parser.add_argument("--pr", required=True, type=int, help="PR number")
         parser.add_argument(

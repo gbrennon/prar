@@ -35,6 +35,8 @@ from pr_auto_reviewer.presentation.tui.settings_models import (
     SettingsSnapshot,
 )
 
+from .usage_argument_parser import UsageArgumentParser
+
 ENCRYPTION_KEY_SETTING_NAME = "PR_AUTO_REVIEWER_ENCRYPTION_KEY"
 
 NO_ENCRYPTED_RECORDS_MESSAGE = (
@@ -55,7 +57,7 @@ class SettingsCli:
             return 2
 
     def _parser(self) -> argparse.ArgumentParser:
-        parser = argparse.ArgumentParser(prog="config")
+        parser = UsageArgumentParser(prog="config")
         commands = parser.add_subparsers(dest="action", required=True)
         set_command = commands.add_parser("set")
         set_command.add_argument("name")
@@ -141,6 +143,7 @@ class SettingsCli:
             self._secrets().set(name, raw_value)
             return
         self._settings().set(name, self._parse_value(raw_value))
+
     def unset(self, name: str) -> None:
         """Remove one setting without exposing a secret value."""
         if name == ENCRYPTION_KEY_SETTING_NAME:
@@ -150,6 +153,7 @@ class SettingsCli:
             self._secrets().delete(name)
             return
         self._settings().delete(name)
+
     def save_global_credential(self, platform: str, role: str, token: str) -> None:
         """Set or clear one platform-global role credential."""
         key = f"{platform.strip().upper()}_{role.strip().upper()}_TOKEN"
