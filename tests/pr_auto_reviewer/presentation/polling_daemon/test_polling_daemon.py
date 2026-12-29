@@ -114,13 +114,16 @@ class MockPrLister(PrListerPort):
     ) -> None:
         self._prs = prs
         self._recent_prs = recent_prs or []
+        self.calls: list[str] = []
 
     def list_open(self, repository: str) -> list[OpenPullRequest]:
+        self.calls.append("list_open")
         return self._prs
 
     def list_recent(
         self, repository: str, since: str
     ) -> list[OpenPullRequest]:
+        self.calls.append("list_recent")
         return self._recent_prs
 
     def get_pr(self, repository: str, pr_number: int) -> OpenPullRequest | None:
@@ -1283,6 +1286,29 @@ class TestPollingDaemon:
             if "PollingDaemon stopped after 1 cycle(s)" in str(c)
         ]
         assert len(stopped_calls) == 1
+
+    def test_checks_reviewable_prs_before_recent_commands(self) -> None:
+        config = PollingDaemonConfig(
+            poll_interval_seconds=1,
+            repos_filter=None,
+            run_once=True,
+        )
+        pull_request = OpenPullRequest(
+            pr_id=PullRequestId(repository="owner/repo1", number=1),
+            head_sha=CommitSha("abc123"),
+            title="Reviewable change",
+        )
+        pr_lister = MockPrLister([pull_request], [pull_request])
+        daemon = PollingDaemon(
+            config=config,
+            repo_lister=MockRepoLister([RepoInfo("owner/repo1")]),
+            pr_lister=pr_lister,
+            review_service=RecordingReviewService(),
+        )
+
+        daemon._run_cycle()
+
+        assert pr_lister.calls[:2] == ["list_open", "list_recent"]
 
     def test_allow_list_avoids_repository_discovery(self) -> None:
         config = PollingDaemonConfig(
