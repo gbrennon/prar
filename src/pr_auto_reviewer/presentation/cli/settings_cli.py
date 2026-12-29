@@ -35,6 +35,8 @@ from pr_auto_reviewer.presentation.tui.settings_models import (
     SettingsSnapshot,
 )
 
+from .usage_argument_parser import UsageArgumentParser
+
 ENCRYPTION_KEY_SETTING_NAME = "PR_AUTO_REVIEWER_ENCRYPTION_KEY"
 
 NO_ENCRYPTED_RECORDS_MESSAGE = (
@@ -55,7 +57,7 @@ class SettingsCli:
             return 2
 
     def _parser(self) -> argparse.ArgumentParser:
-        parser = argparse.ArgumentParser(prog="config")
+        parser = UsageArgumentParser(prog="config")
         commands = parser.add_subparsers(dest="action", required=True)
         set_command = commands.add_parser("set")
         set_command.add_argument("name")
