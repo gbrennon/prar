@@ -642,16 +642,23 @@ class PollingDaemon:
 
     def _process_repo(self, info: RepoInfo) -> None:
         """Process review and comment commands for one repository."""
+        open_prs = self._include_configured_force_pr(
+            info.full_name, self._pr_lister.list_open(info.full_name)
+        )
+        actionable_prs = self._actionable_prs(
+            open_prs, self._repo_is_stale(info)
+        )
+        logger.info(
+            "Repository %s has %d reviewable pull request(s)",
+            info.full_name,
+            len(actionable_prs),
+        )
         recent_prs = self._pr_lister.list_recent(
             info.full_name,
             (datetime.now(UTC) - timedelta(days=COMMAND_LOOKBACK_DAYS)).isoformat(),
         )
         self._process_command_prs(recent_prs)
-        open_prs = self._pr_lister.list_open(info.full_name)
         self._process_command_prs(open_prs)
-        open_prs = self._include_configured_force_pr(info.full_name, open_prs)
-        repo_is_stale = self._repo_is_stale(info)
-        actionable_prs = self._actionable_prs(open_prs, repo_is_stale)
 
         if not open_prs or not actionable_prs:
             self._mark_repo_seen(info)
