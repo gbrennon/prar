@@ -1,5 +1,8 @@
 import logging
 
+from pr_auto_reviewer.application.dtos.published_review_artifact import (
+    PublishedReviewArtifact,
+)
 from pr_auto_reviewer.application.ports.outbound.review_publisher_port import (
     ReviewPublisherPort,
 )
@@ -47,7 +50,12 @@ class GithubReviewPublisher(ReviewPublisherPort):
             GithubVerdictEventMapper(),
         )
 
-    def publish(self, pr_id: PullRequestId, review: CodeReview, diff: PullRequestDiff | None = None) -> None:
+    def publish(
+        self,
+        pr_id: PullRequestId,
+        review: CodeReview,
+        diff: PullRequestDiff | None = None,
+    ) -> tuple[PublishedReviewArtifact, ...]:
         self._publishing.verify_tokens(pr_id)
         self._publishing.request_reviewer(pr_id)
 
@@ -66,7 +74,13 @@ class GithubReviewPublisher(ReviewPublisherPort):
 
         if processed.is_comment_only:
             self._publishing.publish_comment(pr_id, processed.body)
-            return
+            return (
+                PublishedReviewArtifact(
+                    pr_id=pr_id,
+                    body=processed.body,
+                    publication_kind="comment",
+                ),
+            )
 
         self._publishing.publish_formal_review(
             pr_id,
@@ -78,6 +92,22 @@ class GithubReviewPublisher(ReviewPublisherPort):
             diff_headers={"Accept": "application/vnd.github.diff"},
             diff=diff,
         )
+        artifacts = [
+            PublishedReviewArtifact(
+                pr_id=pr_id,
+                body=processed.body,
+                publication_kind="formal_review",
+                event=processed.verdict_event,
+            ),
+        ]
         if processed.comment_body is not None:
             self._publishing.publish_comment(pr_id, processed.comment_body)
+            artifacts.append(
+                PublishedReviewArtifact(
+                    pr_id=pr_id,
+                    body=processed.comment_body,
+                    publication_kind="comment",
+                )
+            )
+        return tuple(artifacts)
 

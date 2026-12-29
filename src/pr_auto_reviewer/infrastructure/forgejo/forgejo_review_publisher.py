@@ -1,5 +1,8 @@
 import logging
 
+from pr_auto_reviewer.application.dtos.published_review_artifact import (
+    PublishedReviewArtifact,
+)
 from pr_auto_reviewer.application.ports.outbound.review_publisher_port import (
     ReviewPublisherPort,
 )
@@ -46,7 +49,12 @@ class ForgejoReviewPublisher(ReviewPublisherPort):
             ForgejoVerdictEventMapper(),
         )
 
-    def publish(self, pr_id: PullRequestId, review: CodeReview, diff: PullRequestDiff | None = None) -> None:
+    def publish(
+        self,
+        pr_id: PullRequestId,
+        review: CodeReview,
+        diff: PullRequestDiff | None = None,
+    ) -> tuple[PublishedReviewArtifact, ...]:
         self._publishing.verify_tokens(pr_id)
         self._publishing.request_reviewer(pr_id)
 
@@ -68,7 +76,13 @@ class ForgejoReviewPublisher(ReviewPublisherPort):
 
         if processed.is_comment_only:
             self._publishing.publish_comment(pr_id, processed.body)
-            return
+            return (
+                PublishedReviewArtifact(
+                    pr_id=pr_id,
+                    body=processed.body,
+                    publication_kind="comment",
+                ),
+            )
 
         try:
             self._publishing.publish_formal_review(
@@ -99,4 +113,19 @@ class ForgejoReviewPublisher(ReviewPublisherPort):
                 pr_id,
             )
             self._publishing.publish_comment_strict(pr_id, processed.body)
+            return (
+                PublishedReviewArtifact(
+                    pr_id=pr_id,
+                    body=processed.body,
+                    publication_kind="comment",
+                ),
+            )
+        return (
+            PublishedReviewArtifact(
+                pr_id=pr_id,
+                body=processed.body,
+                publication_kind="formal_review",
+                event=processed.verdict_event,
+            ),
+        )
 

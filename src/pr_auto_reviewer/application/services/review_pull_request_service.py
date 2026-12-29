@@ -24,6 +24,9 @@ from pr_auto_reviewer.application.ports.outbound.llm_review_port import LlmRevie
 from pr_auto_reviewer.application.ports.outbound.pull_request_repository_port import (
     PullRequestRepositoryPort,
 )
+from pr_auto_reviewer.application.ports.outbound.review_artifact_sink_port import (
+    ReviewArtifactSinkPort,
+)
 from pr_auto_reviewer.application.ports.outbound.review_context_factory_port import (
     ReviewContextFactoryPort,
 )
@@ -56,6 +59,7 @@ class ReviewPullRequestDependencies:
     command_bus: CommandBusPort | None = None
     conversation_logger: ConversationLoggerPort | None = None
     plan: ReviewPlan | None = None
+    review_artifact_sink: ReviewArtifactSinkPort | None = None
 
 
 class ReviewPullRequestService(ReviewPullRequestPort):

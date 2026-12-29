@@ -32,6 +32,7 @@ This document outlines what is currently implemented and what is planned.
 - **Single Review** — `uv run python -m pr_auto_reviewer review run --repo <org>/<repo> --pr <N> [--force] [-v]`
 - **Command Processing** — `uv run python -m pr_auto_reviewer review commands --repo <org>/<repo> --pr <N> [-v]`
 - **List Review Items** — `uv run python -m pr_auto_reviewer review items --repo <org>/<repo> --pr <N> [-v]`
+- **Review IPC Listener** — `uv run python -m pr_auto_reviewer review listen --repo <org>/<repo> --pr <N> [--socket PATH]` prints exact published review bodies from a local Unix socket; it is notification-only and best-effort.
 - **Clean State** — `uv run python -m pr_auto_reviewer app clean` resets reviewed PR tracking
 
 ### Service Management

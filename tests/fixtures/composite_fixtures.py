@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from pr_auto_reviewer.application.dtos.published_review_artifact import (
+    PublishedReviewArtifact,
+)
 from pr_auto_reviewer.application.ports.outbound.changeset_fetcher_port import (
     ChangesetFetcherPort,
 )
@@ -20,8 +23,14 @@ class RecordingReviewPublisher(ReviewPublisherPort):
     def __init__(self) -> None:
         self.publish_calls: list[tuple[PullRequestId, CodeReview, PullRequestDiff | None]] = []
 
-    def publish(self, pr_id: PullRequestId, review: CodeReview, diff: PullRequestDiff | None = None) -> None:
+    def publish(
+        self,
+        pr_id: PullRequestId,
+        review: CodeReview,
+        diff: PullRequestDiff | None = None,
+    ) -> tuple[PublishedReviewArtifact, ...]:
         self.publish_calls.append((pr_id, review, diff))
+        return ()
 
 
 class RecordingChangesetFetcher(ChangesetFetcherPort):

@@ -26,12 +26,17 @@ class TestTerminalReviewPublisherAdapter:
             reason="test reason",
         )
         pr_id = PullRequestId(repository="o/r", number=1)
-        adapter.publish(pr_id, review)
+        artifacts = adapter.publish(pr_id, review)
         assert out_file.exists()
         content = out_file.read_text()
         assert "Review for o/r" in content
         assert "--- HUMAN-READABLE ---" in content
         assert "--- JSON ---" in content
+        assert len(artifacts) == 1
+        assert artifacts[0].publication_kind == "terminal"
+        assert artifacts[0].event is None
+        assert artifacts[0].pr_id == pr_id
+        assert artifacts[0].body == _BODY.render(review)
 
     def test_writes_to_stdout(self, capsys) -> None:
         adapter = TerminalReviewPublisherAdapter(

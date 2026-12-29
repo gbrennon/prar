@@ -33,11 +33,15 @@ prar review run --repo <owner>/<name> --pr <number> [--force] [-v]
 prar review watch [-i <seconds>] [-r <owner>/<name>] [--once] [-p <number>] [-v]
 prar review commands --repo <owner>/<name> --pr <number> [-v]
 prar review items --repo <owner>/<name> --pr <number> [-v]
+prar review listen --repo <owner>/<name> --pr <number> [--socket PATH]
 ```
 
 `review run` performs one review. `review watch` runs the polling daemon.
 `review commands` processes review commands posted to a pull request, and
-`review items` lists the latest parsed review items.
+`review items` lists the latest parsed review items. `review listen` displays
+matching review bodies delivered over the local Unix socket without
+bootstrapping platform credentials. See
+[Review IPC Listener](../features/review-ipc-listener.md).
 
 ## Configuration
 

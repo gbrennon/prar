@@ -5,6 +5,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import cast
 
+from pr_auto_reviewer.application.dtos.published_review_artifact import (
+    PublishedReviewArtifact,
+)
 from pr_auto_reviewer.application.dtos.requests.process_issue_commands_request import (
     ProcessIssueCommandsRequest,
 )
@@ -48,6 +51,7 @@ from ..ports.outbound.comment_reader_port import CommentReaderPort
 from ..ports.outbound.pull_request_repository_port import (
     PullRequestRepositoryPort,
 )
+from ..ports.outbound.review_artifact_sink_port import ReviewArtifactSinkPort
 
 
 class ProcessIssueCommandsService(ProcessIssueCommandsPort):
@@ -82,6 +86,10 @@ class ProcessIssueCommandsService(ProcessIssueCommandsPort):
         )
         self._comment_publisher = cast(
             CommentPublisherPort, values["comment_publisher"],
+        )
+        self._review_artifact_sink = cast(
+            ReviewArtifactSinkPort | None,
+            values.get("review_artifact_sink"),
         )
         self._issue_command_parser = cast(
             IssueCommandParser, values["issue_command_parser"],
@@ -149,6 +157,29 @@ class ProcessIssueCommandsService(ProcessIssueCommandsPort):
         except (OSError, RuntimeError, TypeError, ValueError) as error:
             self._logger.err(
                 f"Failed to publish command response for {pr.id}: {error}"
+            )
+            return
+        self._publish_command_response_artifact(pr, body)
+
+    def _publish_command_response_artifact(
+        self,
+        pr: PullRequest,
+        body: str,
+    ) -> None:
+        if self._review_artifact_sink is None:
+            return
+        try:
+            self._review_artifact_sink.publish(
+                PublishedReviewArtifact(
+                    pr_id=pr.id,
+                    body=body,
+                    publication_kind="comment",
+                    event=None,
+                )
+            )
+        except (OSError, RuntimeError, TypeError, ValueError) as error:
+            self._logger.warning(
+                f"Failed to deliver command response over IPC for {pr.id}: {error}"
             )
 
     def _publish_invalid_items_message(
