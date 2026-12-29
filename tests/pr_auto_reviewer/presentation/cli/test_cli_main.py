@@ -177,6 +177,55 @@ class TestCliServiceCommands:
         error = capsys.readouterr().err
         assert error.startswith(usage)
 
+    @pytest.mark.parametrize(
+        ("arguments", "expected_help"),
+        [
+            (["unknown"], "daemon"),
+            (["repo", "unknown"], "add"),
+            (["review", "unknown"], "watch"),
+            (["daemon", "unknown"], "start"),
+            (["config", "unknown"], "set"),
+            (["app", "unknown"], "bootstrap"),
+            (["tui", "unknown"], "dashboard"),
+        ],
+    )
+    def test_invalid_subcommand_prints_relevant_help(
+        self,
+        arguments: list[str],
+        expected_help: str,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        with pytest.raises(SystemExit) as exc_info:
+            CommandLineInterface().run(arguments)
+
+        assert exc_info.value.code == 2
+        error = capsys.readouterr().err
+        assert "options:" in error
+        assert expected_help in error
+
+    @pytest.mark.parametrize(
+        ("arguments", "usage"),
+        [
+            (["daemon", "start", "-h"], "usage: prar daemon start [-h]"),
+            (["repo", "add", "-h"], "usage: prar repo add [-h]"),
+            (["review", "run", "-h"], "usage: prar review run [-h]"),
+            (["config", "set", "-h"], "usage: prar config set [-h]"),
+            (["app", "bootstrap", "-h"], "usage: prar app bootstrap [-h]"),
+            (["tui", "dashboard", "-h"], "usage: prar tui dashboard [-h]"),
+        ],
+    )
+    def test_every_subcommand_accepts_help(
+        self,
+        arguments: list[str],
+        usage: str,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        with pytest.raises(SystemExit) as exc_info:
+            CommandLineInterface().run(arguments)
+
+        assert exc_info.value.code == 0
+        assert capsys.readouterr().out.startswith(usage)
+
     @pytest.mark.parametrize("group", ["review", "repo", "daemon", "config", "app", "tui"])
     def test_group_without_subcommand_prints_group_usage(
         self, group: str, capsys: pytest.CaptureFixture[str]
