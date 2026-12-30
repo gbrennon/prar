@@ -67,6 +67,8 @@ LLM_MODEL=code-review:latest
 | `app bootstrap` | Initialize config and verify tokens |
 | `review watch [-i INTERVAL] [-r REPO] [--once] [-p PR] [-v]` | Run polling daemon (foreground) |
 
+The polling daemon evaluates each repository's open pull requests for reviewability before scanning recent command activity or starting a review. Repositories with no reviewable pull requests are logged and skipped for the review path.
+
 ## Review Modes
 
 Set `GITHUB_REVIEW_MODE` in `.env`:
