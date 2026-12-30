@@ -278,6 +278,32 @@ class TestLocalGitRepository:
         agent_socket.unlink(missing_ok=True)
         assert env["SSH_AUTH_SOCK"] == str(agent_socket)
 
+    def test_auth_env_refreshes_unreachable_process_agent_socket(
+        self, tmp_path: Path
+    ) -> None:
+        stale_socket = Path("/tmp") / f"prar-stale-{uuid4().hex[:8]}.sock"
+        fresh_socket = Path("/tmp") / f"prar-fresh-{uuid4().hex[:8]}.sock"
+        stale_server = socket.socket(socket.AF_UNIX)
+        fresh_server = socket.socket(socket.AF_UNIX)
+        stale_server.bind(str(stale_socket))
+        fresh_server.bind(str(fresh_socket))
+        stale_server.close()
+        try:
+            sut = LocalGitRepository(tmp_path / "clones")
+            with (
+                patch.object(
+                    sut, "_systemd_ssh_auth_sock", return_value=str(fresh_socket)
+                ),
+                patch.dict("os.environ", {"SSH_AUTH_SOCK": str(stale_socket)}),
+            ):
+                env = sut._auth_env()
+        finally:
+            fresh_server.close()
+            stale_socket.unlink(missing_ok=True)
+            fresh_socket.unlink(missing_ok=True)
+
+        assert env["SSH_AUTH_SOCK"] == str(fresh_socket)
+
     def test_no_credentials_yields_plain_env_without_auth_vars(self, tmp_path: Path) -> None:
         sut = LocalGitRepository(tmp_path / "clones")
 

@@ -65,7 +65,7 @@ class ReviewExecutionControlService:
         if checkpoint:
             checkpoint = self._resume_checkpoint(
                 checkpoint,
-                manual,
+                manual or self._checkpoint_lease_expired(checkpoint),
                 current_cycle,
             )
         else:
@@ -184,6 +184,12 @@ class ReviewExecutionControlService:
         manual: bool,
     ) -> bool:
         return checkpoint is not None and not manual and checkpoint.next_resume_cycle > current_cycle
+
+    def _checkpoint_lease_expired(self, checkpoint: ReviewCheckpoint) -> bool:
+        return checkpoint.claimed and (
+            self._now() - checkpoint.segment_start_time
+            > checkpoint.threshold_seconds
+        )
 
     def _claim_checkpoint(
         self,
