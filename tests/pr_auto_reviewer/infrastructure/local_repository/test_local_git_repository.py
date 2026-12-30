@@ -290,11 +290,13 @@ class TestLocalGitRepository:
         stale_server.close()
         try:
             sut = LocalGitRepository(tmp_path / "clones")
-            with patch.object(
-                sut, "_systemd_ssh_auth_sock", return_value=str(fresh_socket)
+            with (
+                patch.object(
+                    sut, "_systemd_ssh_auth_sock", return_value=str(fresh_socket)
+                ),
+                patch.dict("os.environ", {"SSH_AUTH_SOCK": str(stale_socket)}),
             ):
-                with patch.dict("os.environ", {"SSH_AUTH_SOCK": str(stale_socket)}):
-                    env = sut._auth_env()
+                env = sut._auth_env()
         finally:
             fresh_server.close()
             stale_socket.unlink(missing_ok=True)
