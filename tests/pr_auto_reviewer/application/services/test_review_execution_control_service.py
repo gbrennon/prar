@@ -203,6 +203,23 @@ def test_daemon_prepare_reclaims_checkpoint_after_lease_expires() -> None:
     assert result.control.claim_owner != "previous"
 
 
+def test_daemon_prepare_keeps_unclaimed_expired_checkpoint_available() -> None:
+    store = FakeCheckpointStore(
+        checkpoint=replace(
+            checkpoint(),
+            claimed=False,
+            segment_start_time=0.0,
+            threshold_seconds=60,
+        )
+    )
+    service = ReviewExecutionControlService(store, FakeClock(value=100.0))
+
+    result = service.prepare("owner/repo", 1, "sha", 99, manual=False)
+
+    assert result.should_skip is False
+    assert result.control is not None
+
+
 def test_fresh_prepare_reserves_only_one_checkpoint_concurrently() -> None:
     store = AtomicFreshCheckpointStore()
     first = ReviewExecutionControlService(store, FakeClock())
