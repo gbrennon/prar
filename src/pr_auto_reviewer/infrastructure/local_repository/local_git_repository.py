@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import shutil
+import socket
 import subprocess
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from pr_auto_reviewer.infrastructure.client.remote_host_backoff import (
 )
 
 _SYSTEMD_ENVIRONMENT_TIMEOUT_SECONDS = 2
+_SSH_SOCKET_TIMEOUT_SECONDS = 2
 
 logger = logging.getLogger(__name__)
 
@@ -59,9 +61,7 @@ class LocalGitRepository(LocalRepositoryPort):
 
     def _ssh_env(self) -> dict[str, str]:
         env = os.environ.copy()
-        if not env.get("SSH_AUTH_SOCK") or not Path(
-            env["SSH_AUTH_SOCK"]
-        ).is_socket():
+        if not self._ssh_socket_is_reachable(env.get("SSH_AUTH_SOCK")):
             systemd_socket = self._systemd_ssh_auth_sock()
             if systemd_socket is not None:
                 env["SSH_AUTH_SOCK"] = systemd_socket
@@ -71,8 +71,18 @@ class LocalGitRepository(LocalRepositoryPort):
         env["GIT_SSH_COMMAND"] = f"ssh {ssh_opts}"
         return env
 
-    @staticmethod
-    def _systemd_ssh_auth_sock() -> str | None:
+    def _ssh_socket_is_reachable(self, socket_path: str | None) -> bool:
+        if not socket_path or not Path(socket_path).is_socket():
+            return False
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+                connection.settimeout(_SSH_SOCKET_TIMEOUT_SECONDS)
+                connection.connect(socket_path)
+        except (OSError, TimeoutError):
+            return False
+        return True
+
+    def _systemd_ssh_auth_sock(self) -> str | None:
         try:
             result = subprocess.run(
                 ["systemctl", "--user", "show-environment"],
