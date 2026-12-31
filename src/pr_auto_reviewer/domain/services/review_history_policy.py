@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ..entities.pull_request import PullRequest
+from ..entities.review_finding import ReviewFinding
 from ..value_objects.code_review import CodeReview
 from ..value_objects.pull_request_diff import PullRequestDiff
 from ..value_objects.review_audit_result import ReviewAuditResult
@@ -41,12 +42,25 @@ class ReviewHistoryPolicy:
         """Append unresolved blocking records to the review description."""
         return self._record_policy.augment_description(description, pr)
 
+    def suppress_terminal_duplicates(
+        self,
+        review: CodeReview,
+        historical_items: tuple[ReviewFinding, ...],
+        historical_suggestions: tuple[ReviewFinding, ...],
+    ) -> CodeReview:
+        """Remove fresh records that repeat terminal historical findings."""
+        return self._merger.suppress_terminal_duplicates(
+            review, historical_items, historical_suggestions,
+        )
+
     def merge(
         self,
         review: CodeReview,
         audit: ReviewAuditResult | None,
         reserved_ids: frozenset[str],
         review_contains_audit: bool = False,
+        historical_items: tuple[ReviewFinding, ...] = (),
+        historical_suggestions: tuple[ReviewFinding, ...] = (),
     ) -> CodeReview:
         """Merge audited records while retaining terminal recurrence semantics."""
         return self._merger.merge(
@@ -54,4 +68,6 @@ class ReviewHistoryPolicy:
             audit,
             reserved_ids,
             review_contains_audit,
+            historical_items,
+            historical_suggestions,
         )
