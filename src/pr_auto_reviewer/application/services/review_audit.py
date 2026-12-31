@@ -6,12 +6,16 @@ from datetime import UTC, datetime
 
 from pr_auto_reviewer.application.ports.outbound.command_bus_port import CommandBusPort
 from pr_auto_reviewer.domain.entities.pull_request import PullRequest
+from pr_auto_reviewer.domain.entities.review_finding import ReviewFinding
 from pr_auto_reviewer.domain.messages.commands.audit_remediation_command import (
     AuditRemediationCommand,
 )
 from pr_auto_reviewer.domain.services.review_history_policy import ReviewHistoryPolicy
 from pr_auto_reviewer.domain.value_objects.pull_request_diff import PullRequestDiff
 from pr_auto_reviewer.domain.value_objects.review_audit_result import ReviewAuditResult
+from pr_auto_reviewer.domain.value_objects.review_finding_lifecycle import (
+    ReviewFindingLifecycle,
+)
 
 
 class ReviewAudit:
@@ -41,7 +45,38 @@ class ReviewAudit:
         )
         if self._valid(result, pr):
             return result
-        return self._history_policy.fail_closed(pr, diff)
+        fallback = self._history_policy.fail_closed(pr, diff)
+        if isinstance(result, ReviewAuditResult):
+            return self._merge_partial(result, fallback)
+        return fallback
+
+    def _merge_partial(
+        self, result: ReviewAuditResult, fallback: ReviewAuditResult
+    ) -> ReviewAuditResult:
+        return ReviewAuditResult(
+            items=self._merge_records(fallback.items, result.items),
+            suggestions=self._merge_records(fallback.suggestions, result.suggestions),
+            lifecycles=self._merge_lifecycles(fallback.lifecycles, result.lifecycles),
+            audit_sha=result.audit_sha or fallback.audit_sha,
+        )
+
+    def _merge_records(
+        self,
+        fallback: tuple[ReviewFinding, ...],
+        audited: tuple[ReviewFinding, ...],
+    ) -> tuple[ReviewFinding, ...]:
+        records = {record.id: record for record in fallback if record.id}
+        records.update({record.id: record for record in audited if record.id})
+        return tuple(records.values())
+
+    def _merge_lifecycles(
+        self,
+        fallback: tuple[ReviewFindingLifecycle, ...],
+        audited: tuple[ReviewFindingLifecycle, ...],
+    ) -> tuple[ReviewFindingLifecycle, ...]:
+        lifecycles = {lifecycle.item_id: lifecycle for lifecycle in fallback}
+        lifecycles.update({lifecycle.item_id: lifecycle for lifecycle in audited})
+        return tuple(lifecycles.values())
 
     def _valid(self, result: object, pr: PullRequest) -> bool:
         return isinstance(result, ReviewAuditResult) and self._history_policy.audit_covers_history(pr, result)

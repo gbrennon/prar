@@ -343,6 +343,8 @@ class RemediationAuditService(AuditRemediationPort):
             "tests pass",
             "tests passed",
             "verified",
+            "confirms",
+            "confirmed",
         )
         return has_path is not None and any(
             marker in normalized for marker in proof_markers

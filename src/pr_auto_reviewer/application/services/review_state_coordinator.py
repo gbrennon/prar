@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import replace
 
 from pr_auto_reviewer.domain.entities.pull_request import PullRequest
 from pr_auto_reviewer.domain.entities.review_finding import ReviewFinding
@@ -55,12 +56,32 @@ class ReviewStateCoordinator:
     def _review_contains_audited_records(
         self, review: CodeReview, audit: ReviewAuditResult | None,
     ) -> bool:
-        """Return whether multi-phase output already materialized audit records."""
-        if not self._review_contains_audit:
+        """Return whether the multi-phase review materialized audited items."""
+        if not self._review_contains_audit or audit is None or not audit.items:
             return False
-        if audit is None:
-            return False
-        return self._audit_records_are_present(review, audit)
+        return self._ids_are_contained(audit.items, review.items)
+
+    def _project_audited_records(
+        self, review: CodeReview, audit: ReviewAuditResult,
+    ) -> CodeReview:
+        """Project audit statuses onto records already emitted by the review."""
+        audited_items = {
+            item.id: item for item in audit.items if item.id
+        }
+        audited_suggestions = {
+            item.id: item for item in audit.suggestions if item.id
+        }
+        return replace(
+            review,
+            items=[
+                audited_items.get(item.id, item)
+                for item in review.items
+            ],
+            suggestions=[
+                audited_suggestions.get(item.id, item)
+                for item in review.suggestions
+            ],
+        )
 
     def apply(
         self,
@@ -71,7 +92,9 @@ class ReviewStateCoordinator:
     ) -> tuple[PullRequest, CodeReview]:
         """Apply audited history, blocker lifecycle, and verdict corrections."""
         del command
-        if not self._review_contains_audited_records(review, audit):
+        if self._review_contains_audited_records(review, audit):
+            review = self._project_audited_records(review, audit)
+        else:
             review = self._history_policy.merge(
                 review,
                 audit,

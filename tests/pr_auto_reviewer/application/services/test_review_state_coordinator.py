@@ -23,6 +23,50 @@ from pr_auto_reviewer.domain.value_objects.review_verdict import ReviewVerdict
 class TestReviewStateCoordinator:
     """Coordinate audited history without duplicating already merged records."""
 
+    def test_projects_resolved_audit_over_open_multi_phase_record(self) -> None:
+        finding = ReviewFinding(
+            id="9e0b01",
+            severity=ItemSeverity.MAJOR,
+            category=IssueCategory.BUG,
+            file_path="src/example.py",
+            description="Handle the failure path",
+            status=ReviewFindingStatus.OPEN,
+        )
+        resolved = ReviewFinding(
+            id="9e0b01",
+            severity=ItemSeverity.MAJOR,
+            category=IssueCategory.BUG,
+            file_path="src/example.py",
+            description="Handle the failure path",
+            status=ReviewFindingStatus.RESOLVED,
+            status_explanation="src/example.py:32 verified; tests pass",
+        )
+        review = CodeReview(
+            verdict=ReviewVerdict.CHANGES_REQUESTED,
+            reason="The finding remains open",
+            summary="The review found a blocker.",
+            model_used="test-model",
+            items=[finding],
+        )
+        pr = PullRequest(
+            id=PullRequestId("forgejo:owner/repo", 279),
+            title="Dashboard clarity",
+            head_sha=CommitSha("head-sha"),
+            unresolved_blocking_ids=frozenset({"9e0b01"}),
+        )
+        command = ReviewPullRequestCommand(pr_id=pr.id, head_sha=pr.head_sha, title=pr.title)
+        audit = ReviewAuditResult(items=(resolved,), suggestions=(finding,))
+
+        updated, merged = ReviewStateCoordinator(
+            ReviewHistoryPolicy(),
+            BlockingReviewPolicy(),
+            review_contains_audit=True,
+        ).apply(pr, review, audit, command)
+
+        assert merged.items[0].status is ReviewFindingStatus.RESOLVED
+        assert updated.unresolved_blocking_ids == frozenset()
+        assert merged.verdict is ReviewVerdict.APPROVED
+
     def test_does_not_recreate_resolved_audit_record_in_multi_phase_review(self) -> None:
         finding = ReviewFinding(
             id="9e0b01",
