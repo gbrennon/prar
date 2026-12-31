@@ -74,6 +74,22 @@ class TestRemediationAuditExecute:
         assert result.items[0].current_code == ""
         assert result.items[0].suggested_fix == ""
 
+    def test_accepts_test_confirmation_as_resolution_proof(self) -> None:
+        service = self._build_service(FakeAuditTranscriptRunner([
+            {
+                "finding_id": "first",
+                "status": "resolved",
+                "reasoning": (
+                    "src/a.py:1 now stores the trimmed value; test "
+                    "trims_repository_identity confirms the fix"
+                ),
+            }
+        ]))
+
+        result = service.execute(self._command(self._prior()))
+
+        assert result.items[0].status is ReviewFindingStatus.RESOLVED
+
     def test_missing_result_keeps_active_record_open_with_coverage_explanation(self) -> None:
         service = self._build_service(FakeAuditTranscriptRunner([]))
 

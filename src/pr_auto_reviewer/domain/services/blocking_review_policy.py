@@ -25,14 +25,22 @@ class BlockingReviewPolicy:
     ) -> tuple[PullRequest, CodeReview]:
         """Apply blocker lifecycle changes and reconcile the review verdict."""
         blocking_ids = self.extract_ids(review)
-        if pr.unresolved_blocking_ids:
-            resolved = [
-                item_id
-                for item_id in pr.unresolved_blocking_ids
-                if item_id not in blocking_ids
-            ]
-            if resolved:
-                pr = pr.with_resolved_blocking(*resolved)
+        resolved = [
+            item_id
+            for item_id in pr.unresolved_blocking_ids
+            if item_id not in blocking_ids
+        ]
+        if resolved:
+            pr = pr.with_resolved_blocking(*resolved)
+            if (
+                not blocking_ids
+                and review.verdict is ReviewVerdict.CHANGES_REQUESTED
+            ):
+                review = replace(
+                    review,
+                    verdict=ReviewVerdict.APPROVED,
+                    reason="Previously blocking findings were verified as resolved.",
+                )
         if blocking_ids:
             pr = pr.with_unresolved_blocking(*blocking_ids)
         if (
