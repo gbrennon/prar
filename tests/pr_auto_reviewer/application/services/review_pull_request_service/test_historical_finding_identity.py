@@ -128,6 +128,41 @@ class TestHistoricalFindingIdentity:
 
         assert [item.id for item in merged.items] == ["item-1", merged.items[1].id]
         assert merged.items[1].id != "item-1"
+    def test_changed_code_for_resolved_record_is_suppressed_as_duplicate(self) -> None:
+        policy = ReviewHistoryPolicy()
+        terminal = replace(
+            self._item(
+                "item-1",
+                "old implementation",
+                "Repository trims input for validation but stores original untrimmed string.",
+            ),
+            status=ReviewFindingStatus.RESOLVED,
+        )
+        duplicate = self._item(
+            "new-id",
+            "new implementation",
+            "The constructor validates value.trim() for emptiness but stores "
+            "the original untrimmed value.to_owned(). The test trims the "
+            "repository identity but the implementation stores whitespace.",
+        )
+        review = CodeReview(
+            verdict=ReviewVerdict.CHANGES_REQUESTED,
+            items=[duplicate],
+            summary="Review",
+            model_used="test",
+            reason="test reason",
+        )
+
+        merged = policy.merge(
+            review,
+            ReviewAuditResult(items=(terminal,)),
+            frozenset(),
+            review_contains_audit=True,
+            historical_items=(terminal,),
+        )
+
+        assert [item.id for item in merged.items] == ["item-1"]
+
     def test_active_history_suppresses_recurrence_and_rekeys_praise(self) -> None:
         policy = ReviewHistoryPolicy()
         active = replace(

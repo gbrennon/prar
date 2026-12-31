@@ -22,9 +22,10 @@ class ReviewHistoryEntryMerger:
         audited: tuple[ReviewFinding, ...],
         reserved: set[str],
         include_keys: bool,
+        terminal_history: tuple[ReviewFinding, ...] = (),
     ) -> list[ReviewFinding]:
         """Return fresh entries after active-history suppression."""
-        active_state = self._active_records(audited, include_keys)
+        active_state = self._active_records(audited, include_keys, terminal_history)
         result = []
         for entry in entries:
             if self._skip_entry(entry, active_state):
@@ -38,35 +39,70 @@ class ReviewHistoryEntryMerger:
         self,
         records: tuple[ReviewFinding, ...],
         include_keys: bool,
-    ) -> tuple[set[str], set[tuple[str, str]], set[tuple[str, tuple[str, str]]]]:
+        terminal_history: tuple[ReviewFinding, ...],
+    ) -> tuple[
+        set[str],
+        set[tuple[str, str]],
+        set[tuple[str, tuple[str, str]]],
+        tuple[ReviewFinding, ...],
+    ]:
         active_ids: set[str] = set()
         active_signatures: set[tuple[str, str]] = set()
         audited_keys: set[tuple[str, tuple[str, str]]] = set()
+        terminal_records = tuple(
+            record for record in terminal_history if record.status.is_terminal
+        )
         for record in records:
-            if not record.status.is_active:
+            if record.status.is_terminal:
                 continue
+            signature = self._identity.signature(record)
             if record.id:
                 active_ids.add(record.id)
-            signature = self._identity.signature(record)
             active_signatures.add(signature)
             if include_keys:
                 audited_keys.add((record.id, signature))
-        return active_ids, active_signatures, audited_keys
+        return active_ids, active_signatures, audited_keys, terminal_records
 
     def _skip_entry(
         self,
         entry: ReviewFinding,
         active_state: tuple[
-            set[str], set[tuple[str, str]], set[tuple[str, tuple[str, str]]]
+            set[str],
+            set[tuple[str, str]],
+            set[tuple[str, tuple[str, str]]],
+            tuple[ReviewFinding, ...],
         ],
     ) -> bool:
-        active_ids, active_signatures, audited_keys = active_state
+        active_ids, active_signatures, audited_keys, terminal_records = active_state
         signature = self._identity.signature(entry)
+        terminal_duplicate = any(
+            self._identity.is_semantic_duplicate(entry, record)
+            for record in terminal_records
+        )
         return (
             (entry.id, signature) in audited_keys
             or entry.id in active_ids
             or signature in active_signatures
+            or terminal_duplicate
         )
+
+    def suppress_terminal_duplicates(
+        self,
+        entries: list[ReviewFinding],
+        terminal_history: tuple[ReviewFinding, ...],
+    ) -> list[ReviewFinding]:
+        """Remove fresh records that semantically repeat resolved history."""
+        terminal_records = tuple(
+            record for record in terminal_history if record.status.is_terminal
+        )
+        return [
+            entry
+            for entry in entries
+            if not any(
+                self._identity.is_semantic_duplicate(entry, record)
+                for record in terminal_records
+            )
+        ]
 
     def _prepare_item(
         self,

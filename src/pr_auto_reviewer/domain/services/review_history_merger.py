@@ -24,6 +24,8 @@ class ReviewHistoryMerger:
         audit: ReviewAuditResult | None,
         reserved_ids: frozenset[str],
         review_contains_audit: bool = False,
+        historical_items: tuple[ReviewFinding, ...] = (),
+        historical_suggestions: tuple[ReviewFinding, ...] = (),
     ) -> CodeReview:
         """Return *review* merged with audited records and fresh entries."""
         audited_items, audited_suggestions = (
@@ -38,12 +40,14 @@ class ReviewHistoryMerger:
             audited_items,
             reserved,
             review_contains_audit,
+            historical_items,
         )
         fresh_suggestions = self._entry_merger.merge(
             review.suggestions,
             audited_suggestions,
             reserved,
             review_contains_audit,
+            historical_suggestions,
         )
         praise = self._merge_praise(review.praise, reserved)
         merged_items = list(audited_items) + fresh_items
@@ -56,6 +60,23 @@ class ReviewHistoryMerger:
             praise=praise,
             verdict=verdict,
             audit_sha=audit.audit_sha if audit else review.audit_sha,
+        )
+
+    def suppress_terminal_duplicates(
+        self,
+        review: CodeReview,
+        historical_items: tuple[ReviewFinding, ...],
+        historical_suggestions: tuple[ReviewFinding, ...],
+    ) -> CodeReview:
+        """Remove fresh records that repeat terminal historical findings."""
+        return replace(
+            review,
+            items=self._entry_merger.suppress_terminal_duplicates(
+                review.items, historical_items,
+            ),
+            suggestions=self._entry_merger.suppress_terminal_duplicates(
+                review.suggestions, historical_suggestions,
+            ),
         )
 
     def _merge_praise(

@@ -92,14 +92,21 @@ class ReviewStateCoordinator:
     ) -> tuple[PullRequest, CodeReview]:
         """Apply audited history, blocker lifecycle, and verdict corrections."""
         del command
+        historical_items = pr.historical_findings()
+        historical_suggestions = pr.historical_suggestions()
         if self._review_contains_audited_records(review, audit):
             review = self._project_audited_records(review, audit)
+            review = self._history_policy.suppress_terminal_duplicates(
+                review, historical_items, historical_suggestions,
+            )
         else:
             review = self._history_policy.merge(
                 review,
                 audit,
                 self._history_policy.historical_ids(pr),
                 review_contains_audit=self._review_contains_audit,
+                historical_items=historical_items,
+                historical_suggestions=historical_suggestions,
             )
         if audit is not None:
             pr = pr.apply_audit_result(audit)
