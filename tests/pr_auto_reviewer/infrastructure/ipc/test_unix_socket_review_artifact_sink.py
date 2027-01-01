@@ -65,6 +65,25 @@ class TestUnixSocketReviewArtifactSink:
         assert len(lines) == 1
         assert json.loads(lines[0]) == PublishedReviewArtifactCodec.to_payload(artifact)
 
+    def test_sanitizes_repository_path_components(
+        self, tmp_path: Path,
+    ) -> None:
+        archive_dir = tmp_path / "ipc"
+        artifact = PublishedReviewArtifact(
+            pr_id=PullRequestId("../owner\x00/name", 7),
+            body="Rendered body",
+            publication_kind="comment",
+        )
+
+        UnixSocketReviewArtifactSink(
+            tmp_path / "missing.sock",
+            FakeLogger(),
+            archive_dir=archive_dir,
+        ).publish(artifact)
+
+        archive_path = archive_dir / "___owner__name" / "7.jsonl"
+        assert archive_path.exists()
+
     def test_serialization_failure_is_best_effort(
         self, tmp_path: Path,
     ) -> None:
