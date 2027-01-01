@@ -55,6 +55,18 @@ async def test_log_screen_scrolls_with_navigation_keys() -> None:
 
 
 @pytest.mark.asyncio
+async def test_log_screen_refreshes_logs_automatically() -> None:
+    content = ["first log"]
+    screen = LogScreen(lambda: content[0])
+
+    async with LogApp(lambda: content[0], screen).run_test() as pilot:
+        assert "first log" in screen.query_one("#logs", RichLog).render_line(0).text
+        content[0] = "second log"
+        await pilot.pause(1.1)
+        assert "second log" in screen.query_one("#logs", RichLog).render_line(0).text
+
+
+@pytest.mark.asyncio
 async def test_log_screen_renders_raw_markup_like_log_text() -> None:
     raw_log = '[{"role": "user", "content": "ConversationMessage(role=\\"user\\")"}]'
     screen = LogScreen(lambda: raw_log)
