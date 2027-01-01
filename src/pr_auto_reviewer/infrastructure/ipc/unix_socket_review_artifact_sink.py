@@ -35,8 +35,14 @@ class UnixSocketReviewArtifactSink(ReviewArtifactSinkPort):
 
     def publish(self, artifact: PublishedReviewArtifact) -> None:
         """Archive and send one newline-delimited artifact envelope when possible."""
-        payload = PublishedReviewArtifactCodec.to_payload(artifact)
-        message = f"{json.dumps(payload, separators=(',', ':'))}\n".encode()
+        try:
+            payload = PublishedReviewArtifactCodec.to_payload(artifact)
+            message = f"{json.dumps(payload, separators=(',', ':'))}\n".encode()
+        except (TypeError, ValueError) as error:
+            self._logger.warning(
+                f"IPC review artifact serialization failed for {artifact.pr_id}: {error}"
+            )
+            return
         self._archive(message, artifact)
         try:
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
