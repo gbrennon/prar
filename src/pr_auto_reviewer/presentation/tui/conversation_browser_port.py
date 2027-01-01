@@ -11,6 +11,7 @@ class ConversationReview:
 
     identifier: str
     path: Path
+    modified_at: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,7 @@ class ConversationFile:
 
     name: str
     path: Path
+    modified_at: float = 0.0
 
 
 class ConversationBrowserPort(Protocol):
