@@ -17,11 +17,12 @@ from tests.fakes.fake_logger import FakeLogger
 
 
 class TestUnixSocketReviewArtifactSink:
-    def test_sends_one_codec_payload_line(self, tmp_path: Path) -> None:
-        socket_path = Path(tempfile.mkdtemp(prefix="prar-", dir="/tmp")) / "review.sock"
-        server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        server.bind(str(socket_path))
-        server.listen(1)
+    def test_sends_one_codec_payload_line(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="prar-", dir="/tmp") as directory:
+            socket_path = Path(directory) / "review.sock"
+            self._assert_socket_payload(socket_path)
+
+    def _assert_socket_payload(self, socket_path: Path) -> None:
         artifact = PublishedReviewArtifact(
             pr_id=PullRequestId("owner/name", 7),
             body="Rendered body",
@@ -29,14 +30,14 @@ class TestUnixSocketReviewArtifactSink:
             event="APPROVE",
         )
 
-        UnixSocketReviewArtifactSink(socket_path, FakeLogger()).publish(artifact)
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as server:
+            server.bind(str(socket_path))
+            server.listen(1)
+            UnixSocketReviewArtifactSink(socket_path, FakeLogger()).publish(artifact)
 
-        connection, _ = server.accept()
-        with connection:
-            payload = connection.recv(4096)
-        server.close()
-        socket_path.unlink()
-        socket_path.parent.rmdir()
+            connection, _ = server.accept()
+            with connection:
+                payload = connection.recv(4096)
         restored = PublishedReviewArtifactCodec.from_payload(
             json.loads(payload.decode().strip())
         )
@@ -63,6 +64,23 @@ class TestUnixSocketReviewArtifactSink:
         lines = archive_path.read_text(encoding="utf-8").splitlines()
         assert len(lines) == 1
         assert json.loads(lines[0]) == PublishedReviewArtifactCodec.to_payload(artifact)
+
+    def test_serialization_failure_is_best_effort(
+        self, tmp_path: Path,
+    ) -> None:
+        artifact = PublishedReviewArtifact(
+            pr_id=PullRequestId("owner/name", 7),
+            body=object(),
+            publication_kind="comment",
+        )
+        logger = FakeLogger()
+
+        UnixSocketReviewArtifactSink(
+            tmp_path / "missing.sock", logger,
+        ).publish(artifact)
+
+        assert logger.calls[0][0] == "warning"
+        assert "serialization failed" in logger.calls[0][1]
 
     def test_unavailable_socket_is_best_effort(
         self, tmp_path: Path, caplog,
