@@ -64,6 +64,31 @@ class TestParseVerifyTurn:
             {"finding_index": 0, "verified": True}
         ]
 
+    def test_recovers_complete_results_from_truncated_response(
+        self, mock_chat_port, mock_tool_factory,
+    ) -> None:
+        content = (
+            '```json\n'
+            '{"results": ['
+            '{"finding_id": "resolved", "status": "resolved", '
+            '"reasoning": "src/example.py:12 verified"}, '
+            '{"finding_id": "open", "status": "open", '
+            '"reasoning": "still present"}, '
+        )
+
+        assert VerificationResponseParser().parse(content) == [
+            {
+                "finding_id": "resolved",
+                "status": "resolved",
+                "reasoning": "src/example.py:12 verified",
+            },
+            {
+                "finding_id": "open",
+                "status": "open",
+                "reasoning": "still present",
+            },
+        ]
+
     def test_parses_raw_json_array_of_results(
         self, mock_chat_port, mock_tool_factory,
     ) -> None:
