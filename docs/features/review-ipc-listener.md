@@ -49,6 +49,17 @@ Each emitted artifact becomes one newline-delimited JSON object:
 `body` is the human-readable body rendered by the publisher. It is not a
 reconstructed `CodeReview` JSON document.
 
+PRAR also appends each emitted envelope to an IPC archive under:
+
+```text
+$XDG_STATE_HOME/prar/ipc-artifacts/<safe-repository>/<pull-request>.jsonl
+```
+
+`<safe-repository>` replaces `:` and `/` with `_`. The archive stores the
+exact newline-delimited JSON envelope sent to the socket, including formal
+reviews, comments, and terminal artifacts. It does not read or reconstruct web
+comments.
+
 | `publication_kind` | Emitted for | `event` |
 |---|---|---|
 | `formal_review` | Successful GitHub/Forgejo formal review | Required event string |
