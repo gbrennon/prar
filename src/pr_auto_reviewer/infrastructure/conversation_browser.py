@@ -21,7 +21,7 @@ class FileConversationBrowser(ConversationBrowserPort):
             return ()
         directories = [path for path in self._base_dir.iterdir() if path.is_dir()]
         return tuple(
-            ConversationReview(path.name, path)
+            ConversationReview(path.name, path, self._modified(path))
             for path in sorted(directories, key=self._modified, reverse=True)
         )
 
@@ -38,7 +38,7 @@ class FileConversationBrowser(ConversationBrowserPort):
         if not session_path.is_dir():
             return ()
         return tuple(
-            ConversationFile(path.name, path)
+            ConversationFile(path.name, path, self._modified(path))
             for path in sorted(session_path.glob("*.md"))
         )
 
