@@ -5,8 +5,11 @@ from typing import ClassVar
 
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.widgets import RichLog, Static
+from textual.widgets import Static
 
+from pr_auto_reviewer.presentation.tui.conversation_content_view import (
+    ConversationContentView,
+)
 from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
 from pr_auto_reviewer.presentation.tui.navigation import (
     NavigationMode,
@@ -24,7 +27,7 @@ class LogScreen(NavigationScreen):
     CSS = """
     Screen { layout: vertical; overflow-y: hidden; }
     #logs-title { margin: 1; }
-    #logs { margin: 1; padding: 1; height: 1fr; min-height: 8; }
+    #logs { margin: 1; padding: 1; min-height: 8; }
     #error { margin: 1; }
     """
     BINDINGS: ClassVar[list[Binding]] = [
@@ -55,7 +58,14 @@ class LogScreen(NavigationScreen):
 
     def compose(self) -> ComposeResult:
         yield Static("Service logs", id="logs-title")
-        yield RichLog(id="logs", markup=False, wrap=False)
+        yield ConversationContentView(
+            self._read_logs,
+            id="logs",
+            live=True,
+            mode=self._navigation_mode,
+            markup=False,
+            wrap=False,
+        )
         yield Static("", id="error")
         yield KeyHintBar(
             self._navigation_mode,
@@ -66,7 +76,7 @@ class LogScreen(NavigationScreen):
         """Apply theme tokens and load the initial log content."""
         self.styles.background = self._theme.screen
         self.query_one("#logs-title", Static).styles.color = self._theme.text
-        logs = self.query_one("#logs", RichLog)
+        logs = self.query_one("#logs", ConversationContentView)
         logs.styles.color = self._theme.text
         logs.styles.background = self._theme.panel
         logs.styles.border = ("round", self._theme.border)
@@ -83,40 +93,37 @@ class LogScreen(NavigationScreen):
 
     def action_scroll_down(self) -> None:
         """Scroll the logs down by one line."""
-        self.query_one("#logs", RichLog).scroll_relative(y=1)
+        self.query_one("#logs", ConversationContentView).scroll_relative(y=1)
 
     def action_scroll_up(self) -> None:
         """Scroll the logs up by one line."""
-        self.query_one("#logs", RichLog).scroll_relative(y=-1)
+        self.query_one("#logs", ConversationContentView).scroll_relative(y=-1)
 
     def action_page_down(self) -> None:
         """Scroll the logs down by one page."""
-        self.query_one("#logs", RichLog).scroll_page_down()
+        self.query_one("#logs", ConversationContentView).scroll_page_down()
 
     def action_page_up(self) -> None:
         """Scroll the logs up by one page."""
-        self.query_one("#logs", RichLog).scroll_page_up()
+        self.query_one("#logs", ConversationContentView).scroll_page_up()
 
     def action_scroll_home(self) -> None:
         """Move to the first log line."""
-        self.query_one("#logs", RichLog).scroll_home()
+        self.query_one("#logs", ConversationContentView).scroll_home()
 
     def action_scroll_end(self) -> None:
         """Move to the last log line."""
-        self.query_one("#logs", RichLog).scroll_end()
+        self.query_one("#logs", ConversationContentView).scroll_end()
+
+    def _read_logs(self) -> str:
+        """Read service logs with a human-readable empty-state message."""
+        return self._log_provider().strip() or "No recent logs"
 
     def _refresh_logs(self) -> None:
         """Read and render the latest service logs."""
-        logs_widget = self.query_one("#logs", RichLog)
-        try:
-            logs = self._log_provider().strip() or "No recent logs"
-        except (OSError, RuntimeError, TypeError, ValueError) as error:
-            logs_widget.clear()
-            logs_widget.write("Logs unavailable")
-            self.query_one("#error", Static).update(
-                self._error_formatter.format(str(error))
-            )
-            return
-        logs_widget.clear()
-        logs_widget.write(logs)
-        self.query_one("#error", Static).update("")
+        logs_widget = self.query_one("#logs", ConversationContentView)
+        logs_widget.refresh_content()
+        error = logs_widget.error
+        self.query_one("#error", Static).update(
+            self._error_formatter.format(error) if error else ""
+        )
