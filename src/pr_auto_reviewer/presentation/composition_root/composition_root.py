@@ -321,6 +321,7 @@ class CompositionRoot:
         review_artifact_sink = UnixSocketReviewArtifactSink(
             AppPaths.state_dir() / "review.sock",
             c.logger_port,
+            archive_dir=AppPaths.state_dir() / "ipc-artifacts",
         )
         review_service = ReviewPullRequestService(
             ReviewPullRequestDependencies(
