@@ -55,7 +55,8 @@ PRAR also appends each emitted envelope to an IPC archive under:
 $XDG_STATE_HOME/prar/ipc-artifacts/<safe-repository>/<pull-request>.jsonl
 ```
 
-`<safe-repository>` replaces `:` and `/` with `_`. The archive stores the
+`<safe-repository>` replaces every character outside ASCII letters, digits,
+`_`, and `-` with `_`. The archive stores the
 exact newline-delimited JSON envelope sent to the socket, including formal
 reviews, comments, and terminal artifacts. It does not read or reconstruct web
 comments.
