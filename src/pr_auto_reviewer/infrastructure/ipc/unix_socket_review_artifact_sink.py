@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import socket
 from pathlib import Path
 
@@ -62,7 +63,7 @@ class UnixSocketReviewArtifactSink(ReviewArtifactSinkPort):
         archive_dir = self._archive_dir
         if archive_dir is None:
             return
-        repository = artifact.pr_id.repository.replace(":", "_").replace("/", "_")
+        repository = re.sub(r"[^A-Za-z0-9_-]", "_", artifact.pr_id.repository)
         archive_path = archive_dir / repository / f"{artifact.pr_id.number}.jsonl"
         try:
             archive_path.parent.mkdir(parents=True, exist_ok=True)
