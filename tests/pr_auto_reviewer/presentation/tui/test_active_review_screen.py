@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from textual.app import App, ComposeResult
-from textual.widgets import RichLog, Static
+from textual.widgets import Static, Tree
 
 from pr_auto_reviewer.application.dtos.responses.daemon_status_snapshot import (
     DaemonStatusSnapshot,
@@ -22,12 +22,12 @@ from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
     ConversationFile,
     ConversationReview,
 )
+from pr_auto_reviewer.presentation.tui.conversation_content_view import (
+    ConversationContentView,
+)
 from pr_auto_reviewer.presentation.tui.navigation import (
-    NavigationContainer,
     NavigationMode,
-    NavigationOrientation,
     NavigationRichLog,
-    NavigationSelect,
 )
 
 
@@ -96,7 +96,9 @@ class TestActiveReviewScreen:
         async with ReviewApp(screen).run_test() as pilot:
             await pilot.click("#conversation-search")
             await pilot.press("0", "2", "-", "v")
-            assert screen.query_one("#review-select").value == "owner_repo_42"
+            tree = screen.query_one("#conversation-tree", Tree)
+            assert len(tree.root.children) > 0
+            assert "02-verifier" not in tree.root.children[0].label
             assert screen._reviews
 
     @pytest.mark.asyncio
@@ -116,45 +118,32 @@ class TestActiveReviewScreen:
 
         async with ReviewApp(screen).run_test() as pilot:
             await pilot.pause()
-            screen.query_one("#file-select").value = str(browser.second.path)
+            tree = screen.query_one("#conversation-tree", Tree)
+            review_node = tree.root.children[0]
+            session_node = review_node.children[0]
+            tree.select_node(session_node.children[1])
             await pilot.pause()
-            assert "verifier line" in screen.query_one("#conversation-view", RichLog).render_line(0).text
-            assert "02-verifier.md" in str(screen.query_one("#conversation-path").render())
+            assert "verifier line" in screen.query_one("#conversation-view", ConversationContentView).render_line(0).text
+            assert "Verifier" in str(screen.query_one("#conversation-path").render())
 
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize(
-        ("mode", "next_key", "previous_key"),
-        (
-            (NavigationMode.VIM, "l", "h"),
-            (NavigationMode.EMACS, "right", "left"),
-        ),
-    )
-    async def test_selectors_navigate_as_one_horizontal_group(
-        self,
-        snapshot: DaemonStatusSnapshot,
-        mode: NavigationMode,
-        next_key: str,
-        previous_key: str,
+    async def test_conversation_tree_uses_human_readable_labels(
+        self, snapshot: DaemonStatusSnapshot,
     ) -> None:
         browser = FakeConversationBrowser()
-        screen = ActiveReviewScreen(lambda: snapshot, mode, browser)
+        screen = ActiveReviewScreen(lambda: snapshot, NavigationMode.ARROWS, browser)
 
         async with ReviewApp(screen).run_test() as pilot:
             await pilot.pause()
-            selectors = screen.query_one("#conversation-selectors", NavigationContainer)
-            assert selectors.orientation is NavigationOrientation.HORIZONTAL
-            assert tuple(
-                selector.id for selector in selectors.query(NavigationSelect)
-            ) == ("review-select", "session-select", "file-select")
-            screen.query_one("#review-select", NavigationSelect).focus()
-
-            await pilot.press(next_key)
-            assert pilot.app.focused.id == "session-select"
-            await pilot.press(next_key)
-            assert pilot.app.focused.id == "file-select"
-            await pilot.press(previous_key)
-            assert pilot.app.focused.id == "session-select"
+            tree = screen.query_one("#conversation-tree", Tree)
+            review_node = tree.root.children[0]
+            session_node = review_node.children[0]
+            file_node = session_node.children[0]
+            assert "owner/repo #42" in str(review_node.label)
+            assert "Session" in str(session_node.label)
+            assert "Reviewer" in str(file_node.label)
+            assert "01-reviewer.md" not in str(file_node.label)
 
     @pytest.mark.asyncio
     async def test_transcript_supports_horizontal_and_vertical_vim_scrolling(
@@ -192,14 +181,28 @@ class TestActiveReviewScreen:
         screen = ActiveReviewScreen(lambda: snapshot, NavigationMode.ARROWS, browser)
 
         async with ReviewApp(screen).run_test() as pilot:
-            path = browser.first.path
-            screen._show_content(path, "", live=True)
-            screen._show_content(path, "new content", live=True)
+            view = screen.query_one("#conversation-view", ConversationContentView)
+            view.show_content("")
+            view.show_content("new content")
             await pilot.pause()
-            log = screen.query_one("#conversation-view", RichLog)
-            rendered = "\\n".join(log.render_line(index).text for index in range(10))
+            rendered = "\\n".join(view.render_line(index).text for index in range(10))
             assert "(empty conversation)" not in rendered
             assert "new content" in rendered
+
+    @pytest.mark.asyncio
+    async def test_watch_live_opens_content_only_screen(self, snapshot: DaemonStatusSnapshot) -> None:
+        browser = FakeConversationBrowser()
+        screen = ActiveReviewScreen(lambda: snapshot, NavigationMode.ARROWS, browser)
+
+        async with ReviewApp(screen).run_test() as pilot:
+            await pilot.pause()
+            screen.action_watch_live()
+            await pilot.pause()
+            live_screen = pilot.app.screen_stack[-1]
+            assert live_screen is not screen
+            assert not live_screen.query("#conversation-search")
+            assert not live_screen.query("#conversation-tree")
+            assert "review line" in live_screen.query_one("ConversationContentView").render_line(0).text
 
     @pytest.mark.asyncio
     async def test_watch_live_switches_to_new_conversation_file(self, snapshot: DaemonStatusSnapshot) -> None:
@@ -211,12 +214,14 @@ class TestActiveReviewScreen:
         screen = ActiveReviewScreen(lambda: inactive_snapshot, NavigationMode.ARROWS, browser)
 
         async with ReviewApp(screen).run_test() as pilot:
+            await pilot.pause()
             screen.action_watch_live()
             browser.live_file = browser.second
-            screen._refresh_live_view()
             await pilot.pause()
-            log = screen.query_one("#conversation-view", RichLog)
-            rendered = "\n".join(log.render_line(index).text for index in range(10))
-            assert "review line" in rendered
+            live_screen = pilot.app.screen_stack[-1]
+            view = live_screen.query_one("ConversationContentView")
+            view.refresh_content()
+            await pilot.pause()
+            rendered = "\n".join(view.render_line(index).text for index in range(10))
+            assert "review line" not in rendered
             assert "verifier line" in rendered
-            assert "Watching" in str(screen.query_one("#conversation-path").render())
