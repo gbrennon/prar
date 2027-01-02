@@ -7,15 +7,14 @@ from textual.app import ComposeResult
 from textual.binding import BindingType
 from textual.widgets import Input, Select, Static
 
-from pr_auto_reviewer.presentation.tui.general_settings_port import GeneralSettingsPort
-from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
-from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
 from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationInput,
     NavigationMode,
-
     NavigationSelect,
 )
+from pr_auto_reviewer.presentation.tui.general_settings_port import GeneralSettingsPort
+from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
+from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
 
 
 class GeneralSettingsScreen(NavigationScreen):
