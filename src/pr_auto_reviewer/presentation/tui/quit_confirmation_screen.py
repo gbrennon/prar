@@ -9,8 +9,9 @@ from textual.screen import ModalScreen
 from textual.widgets import Label
 
 from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
+from pr_auto_reviewer.presentation.tui.containers.navigation import NavigationContainer
 from pr_auto_reviewer.presentation.tui.components.navigation import (
-    NavigationContainer,
+
     NavigationMode,
     NavigationOrientation,
 )
