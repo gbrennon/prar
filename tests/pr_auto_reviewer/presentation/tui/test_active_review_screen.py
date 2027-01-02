@@ -18,6 +18,9 @@ from pr_auto_reviewer.domain.value_objects.daemon_runtime_status import (
 )
 from pr_auto_reviewer.domain.value_objects.daemon_state import DaemonState
 from pr_auto_reviewer.presentation.tui.active_review_screen import ActiveReviewScreen
+from pr_auto_reviewer.presentation.tui.components.conversation_content_view import (
+    ConversationContentView,
+)
 from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationMode,
     NavigationRichLog,
@@ -25,9 +28,6 @@ from pr_auto_reviewer.presentation.tui.components.navigation import (
 from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
     ConversationFile,
     ConversationReview,
-)
-from pr_auto_reviewer.presentation.tui.components.conversation_content_view import (
-    ConversationContentView,
 )
 
 
