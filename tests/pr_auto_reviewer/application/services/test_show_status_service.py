@@ -24,7 +24,7 @@ from pr_auto_reviewer.domain.value_objects.daemon_state import DaemonState
 from pr_auto_reviewer.presentation.tui.status_snapshot_mapper import (
     StatusSnapshotMapper,
 )
-from pr_auto_reviewer.presentation.tui.status_text_formatter import StatusTextFormatter
+from pr_auto_reviewer.presentation.tui.components.status_text_formatter import StatusTextFormatter
 
 
 class CapabilityQuery:
