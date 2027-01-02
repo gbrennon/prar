@@ -1,6 +1,6 @@
 from textual.widgets import Button
 
-from pr_auto_reviewer.presentation.tui.navigation import (
+from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationContainer,
     NavigationOrientation,
 )
