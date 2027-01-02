@@ -10,14 +10,15 @@ from textual.widgets import Input, Static
 from pr_auto_reviewer.application.dtos.responses.daemon_status_snapshot import (
     DaemonStatusSnapshot,
 )
-from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
-from pr_auto_reviewer.presentation.tui.containers.navigation import NavigationContainer, NavigationOrientation
 from pr_auto_reviewer.presentation.tui.components.navigation import (
-
     NavigationInput,
     NavigationMode,
-
 )
+from pr_auto_reviewer.presentation.tui.containers.navigation import (
+    NavigationContainer,
+    NavigationOrientation,
+)
+from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
 from pr_auto_reviewer.presentation.tui.repository_management_screen import (
     RepositoryManagementScreen,
 )
