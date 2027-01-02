@@ -26,7 +26,7 @@ from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
     ConversationFile,
     ConversationReview,
 )
-from pr_auto_reviewer.presentation.tui.conversation_content_view import (
+from pr_auto_reviewer.presentation.tui.components.conversation_content_view import (
     ConversationContentView,
 )
 
