@@ -35,7 +35,7 @@ from pr_auto_reviewer.presentation.tui.containers.navigation import (
 from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
     ConversationBrowserPort,
 )
-from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
+from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
 from pr_auto_reviewer.presentation.tui.log_screen import LogScreen
 from pr_auto_reviewer.presentation.tui.navigation_help_screen import (
     NavigationHelpScreen,
