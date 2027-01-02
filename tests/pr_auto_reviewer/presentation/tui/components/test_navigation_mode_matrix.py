@@ -9,13 +9,12 @@ from textual.events import Key
 from pr_auto_reviewer.application.dtos.responses.daemon_status_snapshot import (
     DaemonStatusSnapshot,
 )
+from pr_auto_reviewer.presentation.tui.active_review_screen import (
+    ActiveReviewScreen,
+)
 from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationInput,
     NavigationMode,
-)
-from pr_auto_reviewer.presentation.tui.containers.navigation import NavigationOrientation
-from pr_auto_reviewer.presentation.tui.active_review_screen import (
-    ActiveReviewScreen,
 )
 from pr_auto_reviewer.presentation.tui.navigation_help_screen import (
     NavigationHelpScreen,
