@@ -16,6 +16,10 @@ from pr_auto_reviewer.domain.value_objects.active_review_progress import (
     ActiveReviewProgress,
 )
 from pr_auto_reviewer.presentation.tui.active_review_display import ActiveReviewDisplay
+from pr_auto_reviewer.presentation.tui.components.conversation_content_view import (
+    ConversationContentView,
+)
+from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
 from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationInput,
     NavigationMode,
@@ -25,10 +29,6 @@ from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
     ConversationFile,
     ConversationReview,
 )
-from pr_auto_reviewer.presentation.tui.components.conversation_content_view import (
-    ConversationContentView,
-)
-from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
 from pr_auto_reviewer.presentation.tui.live_conversation_screen import (
     LiveConversationScreen,
 )
