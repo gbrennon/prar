@@ -13,7 +13,7 @@ from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationOrientation,
 )
 from pr_auto_reviewer.presentation.tui.containers.navigation import NavigationContainer
-from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
+from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
 
 
 class QuitConfirmationScreen(ModalScreen[bool]):
