@@ -10,10 +10,11 @@ from pr_auto_reviewer.presentation.tui.global_credential_port import (
     GlobalCredentialPort,
 )
 from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
-from pr_auto_reviewer.presentation.tui.navigation import (
+from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
+from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationInput,
     NavigationMode,
-    NavigationScreen,
+
     NavigationSelect,
 )
 
