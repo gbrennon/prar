@@ -8,7 +8,7 @@ from textual.widgets import Static
 from pr_auto_reviewer.presentation.tui.conversation_content_view import (
     ConversationContentView,
 )
-from pr_auto_reviewer.presentation.tui.navigation import NavigationMode
+from pr_auto_reviewer.presentation.tui.components.navigation import NavigationMode
 
 
 class ContentApp(App[None]):
