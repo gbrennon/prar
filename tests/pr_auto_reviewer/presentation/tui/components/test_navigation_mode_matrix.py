@@ -13,19 +13,20 @@ from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationInput,
     NavigationMode,
 )
-from pr_auto_reviewer.presentation.tui.screens.active_review_screen import (
+from pr_auto_reviewer.presentation.tui.containers.navigation import NavigationOrientation
+from pr_auto_reviewer.presentation.tui.active_review_screen import (
     ActiveReviewScreen,
 )
-from pr_auto_reviewer.presentation.tui.screens.navigation_help_screen import (
+from pr_auto_reviewer.presentation.tui.navigation_help_screen import (
     NavigationHelpScreen,
 )
-from pr_auto_reviewer.presentation.tui.screens.quit_confirmation_screen import (
+from pr_auto_reviewer.presentation.tui.quit_confirmation_screen import (
     QuitConfirmationScreen,
 )
-from pr_auto_reviewer.presentation.tui.screens.repositories_screen import (
+from pr_auto_reviewer.presentation.tui.repositories_screen import (
     RepositoriesScreen,
 )
-from pr_auto_reviewer.presentation.tui.screens.status_dashboard import StatusDashboard
+from pr_auto_reviewer.presentation.tui.status_dashboard import StatusDashboard
 
 
 class VimInputApp(App[None]):
