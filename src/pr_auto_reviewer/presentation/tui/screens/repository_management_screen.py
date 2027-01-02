@@ -12,19 +12,19 @@ from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationMode,
     NavigationSelect,
 )
-from pr_auto_reviewer.presentation.tui.repository_credential_port import (
+from pr_auto_reviewer.presentation.tui.components.repository_credential_port import (
     RepositoryCredentialPort,
 )
-from pr_auto_reviewer.presentation.tui.repository_credentials_screen import (
-    RepositoryCredentialsScreen,
-)
-from pr_auto_reviewer.presentation.tui.repository_management_port import (
+from pr_auto_reviewer.presentation.tui.components.repository_management_port import (
     RepositoryManagementPort,
 )
-from pr_auto_reviewer.presentation.tui.repository_removal_screen import (
+from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
+from pr_auto_reviewer.presentation.tui.screens.repository_credentials_screen import (
+    RepositoryCredentialsScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.repository_removal_screen import (
     RepositoryRemovalScreen,
 )
-from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
 
 
 class RepositoryManagementScreen(NavigationScreen):

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from pr_auto_reviewer.infrastructure.conversation_browser import FileConversationBrowser
-from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
+from pr_auto_reviewer.presentation.tui.components.conversation_browser_port import (
     ConversationReview,
 )
 

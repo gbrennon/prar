@@ -12,7 +12,7 @@ from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationMode,
     NavigationSelect,
 )
-from pr_auto_reviewer.presentation.tui.repository_credential_port import (
+from pr_auto_reviewer.presentation.tui.components.repository_credential_port import (
     RepositoryCredentialPort,
 )
 from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen

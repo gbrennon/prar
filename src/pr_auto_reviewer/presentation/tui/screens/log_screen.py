@@ -11,14 +11,12 @@ from pr_auto_reviewer.presentation.tui.components.conversation_content_view impo
     ConversationContentView,
 )
 from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
-from pr_auto_reviewer.presentation.tui.components.navigation import (
-    NavigationMode,
+from pr_auto_reviewer.presentation.tui.components.navigation import NavigationMode
+from pr_auto_reviewer.presentation.tui.components.status_error_formatter import (
+    StatusErrorFormatter,
 )
 from pr_auto_reviewer.presentation.tui.components.theme import TuiTheme
 from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
-from pr_auto_reviewer.presentation.tui.status_error_formatter import (
-    StatusErrorFormatter,
-)
 
 
 class LogScreen(NavigationScreen):

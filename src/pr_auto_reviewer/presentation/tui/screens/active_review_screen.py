@@ -7,7 +7,7 @@ from typing import ClassVar
 
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.widgets import Input, Static, Tree
+from textual.widgets import Input, Static
 
 from pr_auto_reviewer.application.dtos.responses.daemon_status_snapshot import (
     DaemonStatusSnapshot,
@@ -15,24 +15,29 @@ from pr_auto_reviewer.application.dtos.responses.daemon_status_snapshot import (
 from pr_auto_reviewer.domain.value_objects.active_review_progress import (
     ActiveReviewProgress,
 )
-from pr_auto_reviewer.presentation.tui.active_review_display import ActiveReviewDisplay
+from pr_auto_reviewer.presentation.tui.components.active_review_display import (
+    ActiveReviewDisplay,
+)
+from pr_auto_reviewer.presentation.tui.components.conversation_browser_port import (
+    ConversationBrowserPort,
+    ConversationFile,
+    ConversationReview,
+)
 from pr_auto_reviewer.presentation.tui.components.conversation_content_view import (
     ConversationContentView,
+)
+from pr_auto_reviewer.presentation.tui.components.conversation_tree import (
+    ConversationTree,
 )
 from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
 from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationInput,
     NavigationMode,
 )
-from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
-    ConversationBrowserPort,
-    ConversationFile,
-    ConversationReview,
-)
-from pr_auto_reviewer.presentation.tui.live_conversation_screen import (
+from pr_auto_reviewer.presentation.tui.screens.live_conversation_screen import (
     LiveConversationScreen,
 )
-from pr_auto_reviewer.presentation.tui.snapshot_detail_screen import (
+from pr_auto_reviewer.presentation.tui.screens.snapshot_detail_screen import (
     SnapshotDetailScreen,
 )
 
@@ -76,6 +81,7 @@ class ActiveReviewScreen(SnapshotDetailScreen):
         self._selected_review: ConversationReview | None = None
         self._selected_content = ""
         self._selected_label = ""
+        self._collapsed_tree_nodes: set[tuple[str, ...]] = set()
 
     def compose(self) -> ComposeResult:
         yield Static("Review conversations", classes="detail-title")
@@ -85,7 +91,11 @@ class ActiveReviewScreen(SnapshotDetailScreen):
             id="conversation-search",
             mode=self._navigation_mode,
         )
-        yield Tree("Conversations", id="conversation-tree")
+        yield ConversationTree(
+            "Conversations",
+            id="conversation-tree",
+            mode=self._navigation_mode,
+        )
         yield Static("No conversation selected", id="conversation-path")
         yield ConversationContentView(
             lambda: self._selected_content,
@@ -98,7 +108,8 @@ class ActiveReviewScreen(SnapshotDetailScreen):
         yield Static("", id="error")
         yield KeyHintBar(
             self._navigation_mode,
-            (("w", "Watch live"), ("r", "Refresh"), ("escape", "Back")),
+            ConversationTree.key_hints(self._navigation_mode)
+            + (("w", "Watch live"), ("r", "Refresh"), ("escape", "Back")),
         )
 
     def on_mount(self) -> None:
@@ -109,11 +120,21 @@ class ActiveReviewScreen(SnapshotDetailScreen):
         if event.input.id == "conversation-search":
             self._refresh_browser()
 
-    def on_tree_node_selected(self, event: Tree.NodeSelected) -> None:
+    def on_tree_node_selected(self, event: ConversationTree.NodeSelected) -> None:
         data = event.node.data
         if not isinstance(data, tuple) or not data or data[0] != "file":
             return
         self._select_file(data[1], data[2], data[3])
+
+    def on_tree_node_expanded(self, event: ConversationTree.NodeExpanded) -> None:
+        key = self._tree_node_key(event.node)
+        if key is not None:
+            self._collapsed_tree_nodes.discard(key)
+
+    def on_tree_node_collapsed(self, event: ConversationTree.NodeCollapsed) -> None:
+        key = self._tree_node_key(event.node)
+        if key is not None:
+            self._collapsed_tree_nodes.add(key)
 
     def navigation_action_for_key(self, key: str) -> Callable[[], None] | None:
         if key == "w":
@@ -152,6 +173,7 @@ class ActiveReviewScreen(SnapshotDetailScreen):
         if self._conversation_browser is None:
             return
         try:
+            self._remember_tree_state()
             query = self.query_one("#conversation-search", Input).value.casefold().strip()
             self._reviews = tuple(
                 review
@@ -164,32 +186,55 @@ class ActiveReviewScreen(SnapshotDetailScreen):
         except (OSError, RuntimeError, TypeError, ValueError) as error:
             self.query_one("#error", Static).update(str(error))
 
+    def _remember_tree_state(self) -> None:
+        tree = self.query_one("#conversation-tree", ConversationTree)
+        for review_node in tree.root.children:
+            self._remember_collapsed_node(review_node)
+            for session_node in review_node.children:
+                self._remember_collapsed_node(session_node)
+
+    def _remember_collapsed_node(self, node: object) -> None:
+        key = self._tree_node_key(node)
+        if key is None:
+            return
+        if getattr(node, "is_expanded", False):
+            self._collapsed_tree_nodes.discard(key)
+        else:
+            self._collapsed_tree_nodes.add(key)
+
     def _render_tree(self) -> None:
-        tree = self.query_one("#conversation-tree", Tree)
+        tree = self.query_one("#conversation-tree", ConversationTree)
         tree.clear()
         tree.root.expand()
         if self._conversation_browser is None:
+            tree.move_cursor(tree.root)
             return
         first_file: tuple[ConversationReview, str, ConversationFile] | None = None
+        first_review_node = None
         for review in self._reviews:
+            review_key = ("review", review.identifier)
             review_node = tree.root.add(
                 self._review_label(review),
                 data=("review", review),
+                expand=review_key not in self._collapsed_tree_nodes,
             )
-            review_node.expand()
+            if first_review_node is None:
+                first_review_node = review_node
             for session in self._conversation_browser.sessions(review):
+                session_key = ("session", review.identifier, session)
                 session_node = review_node.add(
                     self._session_label(session),
                     data=("session", review, session),
+                    expand=session_key not in self._collapsed_tree_nodes,
                 )
-                session_node.expand()
                 for file in self._conversation_browser.files(review, session):
                     if first_file is None:
                         first_file = (review, session, file)
-                    session_node.add(
+                    session_node.add_leaf(
                         self._file_label(file),
                         data=("file", review, session, file),
                     )
+        tree.call_after_refresh(lambda: tree.move_cursor(first_review_node or tree.root))
         if self._selected_content == "" and first_file is not None:
             self._select_file(*first_file)
 
@@ -245,7 +290,21 @@ class ActiveReviewScreen(SnapshotDetailScreen):
     def _file_label(self, file: ConversationFile) -> str:
         name = Path(file.name).stem
         phase = name.split("-", 1)[-1].replace("-", " ").title()
-        return f"{phase} · {self._timestamp(file.modified_at)}"
+        return f"{phase} · {file.name} · {self._timestamp(file.modified_at)}"
+
+    def _tree_node_key(self, node: object) -> tuple[str, ...] | None:
+        data = getattr(node, "data", None)
+        if not isinstance(data, tuple) or not data:
+            return None
+        if data[0] == "review" and len(data) == 2:
+            review = data[1]
+            if isinstance(review, ConversationReview):
+                return ("review", review.identifier)
+        if data[0] == "session" and len(data) == 3:
+            review, session = data[1:]
+            if isinstance(review, ConversationReview) and isinstance(session, str):
+                return ("session", review.identifier, session)
+        return None
 
     def _session_timestamp(self, session: str) -> float:
         try:

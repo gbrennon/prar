@@ -9,11 +9,11 @@ from textual.screen import ModalScreen
 from textual.widgets import Label
 
 from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
-from pr_auto_reviewer.presentation.tui.components.navigation import (
-    NavigationMode,
+from pr_auto_reviewer.presentation.tui.components.navigation import NavigationMode
+from pr_auto_reviewer.presentation.tui.containers.navigation import (
+    NavigationContainer,
     NavigationOrientation,
 )
-from pr_auto_reviewer.presentation.tui.containers.navigation import NavigationContainer
 
 
 class QuitConfirmationScreen(ModalScreen[bool]):

@@ -37,6 +37,27 @@ The settings screen supports:
 
 Repository token fields are masked and are never included in rendered settings output.
 
+## Active review conversation tree
+
+The active-review screen opens with the conversation search input focused. Press `Tab` to
+focus the conversation tree. The tree shows review branches, session branches, and transcript
+files. Transcript labels include the actual filename and extension (for example,
+`01-reviewer.md` and `02-verifier.md`) so distinct files remain identifiable.
+
+When the conversation tree has focus:
+
+- In Vim mode, `j`/`k` move the tree cursor to the next/previous visible node.
+- In Vim mode, `h` collapses the current expanded branch, or moves to its parent when the
+  branch is already collapsed.
+- In Vim mode, `l` expands the current collapsed branch, or moves to its first child when
+  the branch is already expanded.
+- `space` toggles the current review or session branch in every navigation mode.
+- `enter` selects the current transcript file and displays its contents.
+
+Review and session branches start expanded. A branch collapsed by the user remains collapsed
+after refreshes and after filtering the conversation list, including when it is filtered out
+and later shown again.
+
 ## Navigation modes
 
 The default mode is `arrows`. Set the mode from the settings screen or with:
@@ -50,6 +71,9 @@ settings screen, and future screens pushed by the app. Focus movement follows th
 container's `horizontal` or `vertical` orientation and bubbles to the surrounding container
 at an edge. Arrow-key behavior remains the standard Textual behavior.
 
+Ranger-style behavior is local to the focused conversation tree.
+Global focus traversal remains unchanged for other controls.
+
 ### Arrows
 
 The standard Textual input behavior. Arrow keys move the cursor, and Tab/Shift-Tab
@@ -57,8 +81,8 @@ move focus between controls.
 
 ### Vim
 
-- `h`/`l` move focus within horizontal containers.
-- `j`/`k` move focus within vertical containers.
+- `h`/`l` move focus within horizontal containers outside the focused conversation tree.
+- `j`/`k` move focus within vertical containers outside the focused conversation tree.
 - Press `i` to enter insert mode.
 - Press `Escape` to leave insert mode.
 - Arrow keys do not move the cursor in Vim mode.

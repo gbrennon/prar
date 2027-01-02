@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from pr_auto_reviewer.presentation.tui.settings_models import RepositoryCredentialStatus
+from pr_auto_reviewer.presentation.tui.components.settings_models import (
+    RepositoryCredentialStatus,
+)
 
 
 class RepositoryManagementPort(Protocol):

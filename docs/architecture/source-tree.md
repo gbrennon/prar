@@ -18,10 +18,20 @@ src/pr_auto_reviewer/
 │   │   └── settings_cli.py
 │   ├── tui/
 │   │   ├── __init__.py
-│   │   ├── navigation.py
-│   │   ├── settings_screen.py
-│   │   ├── status_dashboard.py
-│   │   └── ...                       # Textual screens and TUI ports
+│   │   ├── screens/
+│   │   │   ├── __init__.py
+│   │   │   ├── active_review_screen.py
+│   │   │   ├── navigation_screen.py  # NavigationScreen
+│   │   │   └── ...                   # Remaining Textual screens
+│   │   ├── components/
+│   │   │   ├── __init__.py
+│   │   │   ├── conversation_tree.py
+│   │   │   ├── navigation.py        # NavigationMode and input widgets
+│   │   │   └── ...                   # Reusable widgets, ports, and formatters
+│   │   └── containers/
+│   │       ├── __init__.py
+│   │       ├── navigation.py        # Orientation and focus traversal
+│   │       └── ...                   # Layout containers
 │   ├── polling_daemon/
 │   │   ├── __init__.py
 │   │   ├── polling_daemon.py       # Polling daemon

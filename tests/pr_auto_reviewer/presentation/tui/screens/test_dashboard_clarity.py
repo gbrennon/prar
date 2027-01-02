@@ -12,14 +12,18 @@ from pr_auto_reviewer.domain.value_objects.daemon_runtime_status import (
     DaemonRuntimeStatus,
 )
 from pr_auto_reviewer.domain.value_objects.daemon_state import DaemonState
+from pr_auto_reviewer.presentation.tui.components.settings_models import (
+    RepositoryCredentialStatus,
+)
 from pr_auto_reviewer.presentation.tui.containers.navigation import (
     NavigationContainer,
     NavigationOrientation,
 )
-from pr_auto_reviewer.presentation.tui.log_screen import LogScreen
-from pr_auto_reviewer.presentation.tui.repositories_screen import RepositoriesScreen
-from pr_auto_reviewer.presentation.tui.settings_models import RepositoryCredentialStatus
-from pr_auto_reviewer.presentation.tui.status_dashboard import StatusDashboard
+from pr_auto_reviewer.presentation.tui.screens.log_screen import LogScreen
+from pr_auto_reviewer.presentation.tui.screens.repositories_screen import (
+    RepositoriesScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.status_dashboard import StatusDashboard
 
 
 class TestDashboardClarity:

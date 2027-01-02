@@ -10,28 +10,30 @@ from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationInput,
     NavigationMode,
 )
-from pr_auto_reviewer.presentation.tui.general_settings_screen import (
-    GeneralSettingsScreen,
-)
-from pr_auto_reviewer.presentation.tui.global_credentials_screen import (
-    GlobalCredentialsScreen,
-)
-from pr_auto_reviewer.presentation.tui.repository_credentials_screen import (
-    RepositoryCredentialsScreen,
-)
-from pr_auto_reviewer.presentation.tui.repository_management_screen import (
-    RepositoryManagementScreen,
-)
-from pr_auto_reviewer.presentation.tui.repository_removal_screen import (
-    RepositoryRemovalScreen,
-)
-from pr_auto_reviewer.presentation.tui.settings_models import (
+from pr_auto_reviewer.presentation.tui.components.settings_models import (
     RepositoryCredentialStatus,
     SettingsSnapshot,
 )
-from pr_auto_reviewer.presentation.tui.settings_screen import SettingsScreen
-from pr_auto_reviewer.presentation.tui.status_dashboard import StatusDashboard
-from tests.pr_auto_reviewer.presentation.tui.test_status_dashboard import FakeSettings
+from pr_auto_reviewer.presentation.tui.screens.general_settings_screen import (
+    GeneralSettingsScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.global_credentials_screen import (
+    GlobalCredentialsScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.repository_credentials_screen import (
+    RepositoryCredentialsScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.repository_management_screen import (
+    RepositoryManagementScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.repository_removal_screen import (
+    RepositoryRemovalScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.settings_screen import SettingsScreen
+from pr_auto_reviewer.presentation.tui.screens.status_dashboard import StatusDashboard
+from tests.pr_auto_reviewer.presentation.tui.screens.test_status_dashboard import (
+    FakeSettings,
+)
 
 
 class TestSettingsScreen:

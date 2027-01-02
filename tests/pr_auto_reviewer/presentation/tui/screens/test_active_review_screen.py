@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 from textual.app import App, ComposeResult
-from textual.widgets import Static, Tree
+from textual.events import Key
+from textual.widgets import Input, Static, Tree
 
 from pr_auto_reviewer.application.dtos.responses.daemon_status_snapshot import (
     DaemonStatusSnapshot,
@@ -17,17 +18,22 @@ from pr_auto_reviewer.domain.value_objects.daemon_runtime_status import (
     DaemonRuntimeStatus,
 )
 from pr_auto_reviewer.domain.value_objects.daemon_state import DaemonState
-from pr_auto_reviewer.presentation.tui.active_review_screen import ActiveReviewScreen
+from pr_auto_reviewer.presentation.tui.components.conversation_browser_port import (
+    ConversationFile,
+    ConversationReview,
+)
 from pr_auto_reviewer.presentation.tui.components.conversation_content_view import (
     ConversationContentView,
+)
+from pr_auto_reviewer.presentation.tui.components.conversation_tree import (
+    ConversationTree,
 )
 from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationMode,
     NavigationRichLog,
 )
-from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
-    ConversationFile,
-    ConversationReview,
+from pr_auto_reviewer.presentation.tui.screens.active_review_screen import (
+    ActiveReviewScreen,
 )
 
 
@@ -70,6 +76,12 @@ class ReviewApp(App[None]):
 
     def on_mount(self) -> None:
         self.push_screen(self._screen)
+
+    def on_key(self, event: Key) -> None:
+        focused = self.screen.focused
+        if isinstance(focused, ConversationTree) and focused.handle_navigation_key(event.key):
+            event.stop()
+            event.prevent_default()
 
 
 class TestActiveReviewScreen:
@@ -123,8 +135,176 @@ class TestActiveReviewScreen:
             session_node = review_node.children[0]
             tree.select_node(session_node.children[1])
             await pilot.pause()
-            assert "verifier line" in screen.query_one("#conversation-view", ConversationContentView).render_line(0).text
-            assert "Verifier" in str(screen.query_one("#conversation-path").render())
+            assert "verifier line" in screen.query_one(
+                "#conversation-view", ConversationContentView
+            ).render_line(0).text
+            assert "02-verifier.md" in str(screen.query_one("#conversation-path").render())
+
+
+    @pytest.mark.asyncio
+    async def test_focused_tree_space_toggles_review_and_session_branches(
+        self, snapshot: DaemonStatusSnapshot
+    ) -> None:
+        browser = FakeConversationBrowser()
+        screen = ActiveReviewScreen(lambda: snapshot, NavigationMode.ARROWS, browser)
+
+        async with ReviewApp(screen).run_test() as pilot:
+            await pilot.pause()
+            tree = screen.query_one("#conversation-tree", ConversationTree)
+            tree.focus()
+            review_node = tree.root.children[0]
+            session_node = review_node.children[0]
+            assert tree.cursor_node is review_node
+
+            await pilot.press("space")
+            assert not review_node.is_expanded
+            await pilot.press("space")
+            assert review_node.is_expanded
+
+            tree.move_cursor(session_node)
+            await pilot.press("space")
+            assert not session_node.is_expanded
+            await pilot.press("space")
+            assert session_node.is_expanded
+
+
+    @pytest.mark.asyncio
+    async def test_vim_tree_h_and_l_keep_focus_and_toggle_branch(
+        self, snapshot: DaemonStatusSnapshot
+    ) -> None:
+        browser = FakeConversationBrowser()
+        screen = ActiveReviewScreen(lambda: snapshot, NavigationMode.VIM, browser)
+
+        async with ReviewApp(screen).run_test() as pilot:
+            await pilot.pause()
+            tree = screen.query_one("#conversation-tree", ConversationTree)
+            tree.focus()
+            review_node = tree.root.children[0]
+            assert tree.cursor_node is review_node
+
+            await pilot.press("h")
+            assert not review_node.is_expanded
+            assert screen.focused is tree
+
+            await pilot.press("l")
+            assert review_node.is_expanded
+            assert screen.focused is tree
+
+
+    @pytest.mark.asyncio
+    async def test_session_collapse_survives_refresh_and_filter_rebuild(
+        self, snapshot: DaemonStatusSnapshot
+    ) -> None:
+        browser = FakeConversationBrowser()
+        screen = ActiveReviewScreen(lambda: snapshot, NavigationMode.ARROWS, browser)
+
+        async with ReviewApp(screen).run_test() as pilot:
+            await pilot.pause()
+            tree = screen.query_one("#conversation-tree", ConversationTree)
+            session_node = tree.root.children[0].children[0]
+            await pilot.pause()
+            tree.focus()
+            tree.move_cursor(session_node)
+            assert tree.cursor_node is session_node
+            await pilot.press("space")
+            await pilot.pause()
+            assert not session_node.is_expanded
+
+            screen.action_refresh_browser()
+            await pilot.pause()
+            session_node = screen.query_one("#conversation-tree", ConversationTree).root.children[0].children[0]
+            assert not session_node.is_expanded
+
+            search = screen.query_one("#conversation-search", Input)
+            search.value = "missing"
+            screen.action_refresh_browser()
+            await pilot.pause()
+            assert not screen.query_one("#conversation-tree", ConversationTree).root.children
+
+            search.value = ""
+            screen.action_refresh_browser()
+            await pilot.pause()
+            session_node = screen.query_one("#conversation-tree", ConversationTree).root.children[0].children[0]
+            assert not session_node.is_expanded
+
+
+    @pytest.mark.asyncio
+    async def test_immediate_rebuild_preserves_pending_tree_toggle_state(
+        self, snapshot: DaemonStatusSnapshot
+    ) -> None:
+        browser = FakeConversationBrowser()
+        screen = ActiveReviewScreen(lambda: snapshot, NavigationMode.ARROWS, browser)
+
+        async with ReviewApp(screen).run_test() as pilot:
+            await pilot.pause()
+            tree = screen.query_one("#conversation-tree", ConversationTree)
+            tree.focus()
+            session_node = tree.root.children[0].children[0]
+            tree.move_cursor(session_node)
+
+            assert tree.handle_navigation_key("space") is True
+            assert not session_node.is_expanded
+
+            screen.action_refresh_browser()
+            tree = screen.query_one("#conversation-tree", ConversationTree)
+            assert not tree.root.children[0].children[0].is_expanded
+
+            search = screen.query_one("#conversation-search", Input)
+            search.value = "missing"
+            screen.action_refresh_browser()
+            search.value = ""
+            screen.action_refresh_browser()
+            await pilot.pause()
+
+            tree = screen.query_one("#conversation-tree", ConversationTree)
+            session_node = tree.root.children[0].children[0]
+            assert not session_node.is_expanded
+
+            tree.focus()
+            tree.move_cursor(session_node)
+            assert tree.cursor_node is session_node
+            assert tree.handle_navigation_key("space") is True
+            assert session_node.is_expanded
+
+            screen.action_refresh_browser()
+            assert screen.query_one("#conversation-tree", ConversationTree).root.children[0].children[
+                0
+            ].is_expanded
+
+    @pytest.mark.asyncio
+    async def test_transcript_files_are_non_expandable_and_show_filenames(
+        self, snapshot: DaemonStatusSnapshot
+    ) -> None:
+        browser = FakeConversationBrowser()
+        screen = ActiveReviewScreen(lambda: snapshot, NavigationMode.ARROWS, browser)
+
+        async with ReviewApp(screen).run_test() as pilot:
+            await pilot.pause()
+            session_node = screen.query_one("#conversation-tree", ConversationTree).root.children[0].children[0]
+            file_nodes = session_node.children
+            assert len(file_nodes) == 2
+            assert all(not node.allow_expand for node in file_nodes)
+            labels = [str(node.label) for node in file_nodes]
+            assert "01-reviewer.md" in labels[0]
+            assert "02-verifier.md" in labels[1]
+
+
+    @pytest.mark.asyncio
+    async def test_set_navigation_mode_updates_live_conversation_tree(
+        self, snapshot: DaemonStatusSnapshot
+    ) -> None:
+        browser = FakeConversationBrowser()
+        screen = ActiveReviewScreen(lambda: snapshot, NavigationMode.ARROWS, browser)
+
+        async with ReviewApp(screen).run_test() as pilot:
+            await pilot.pause()
+            tree = screen.query_one("#conversation-tree", ConversationTree)
+            tree.move_cursor(tree.root)
+
+            screen.set_navigation_mode(NavigationMode.VIM)
+
+            assert tree.handle_navigation_key("j") is True
+            assert tree.cursor_node is tree.root.children[0]
 
 
     @pytest.mark.asyncio
@@ -143,7 +323,7 @@ class TestActiveReviewScreen:
             assert "owner/repo #42" in str(review_node.label)
             assert "Session" in str(session_node.label)
             assert "Reviewer" in str(file_node.label)
-            assert "01-reviewer.md" not in str(file_node.label)
+            assert "01-reviewer.md" in str(file_node.label)
 
     @pytest.mark.asyncio
     async def test_transcript_supports_horizontal_and_vertical_vim_scrolling(

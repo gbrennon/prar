@@ -14,9 +14,15 @@ from pr_auto_reviewer.application.dtos.responses.daemon_status_snapshot import (
     DaemonStatusSnapshot,
 )
 from pr_auto_reviewer.domain.value_objects.daemon_state import DaemonState
-from pr_auto_reviewer.presentation.tui.active_review_display import ActiveReviewDisplay
-from pr_auto_reviewer.presentation.tui.active_review_screen import ActiveReviewScreen
-from pr_auto_reviewer.presentation.tui.capabilities_screen import CapabilitiesScreen
+from pr_auto_reviewer.presentation.tui.components.active_review_display import (
+    ActiveReviewDisplay,
+)
+from pr_auto_reviewer.presentation.tui.components.conversation_browser_port import (
+    ConversationBrowserPort,
+)
+from pr_auto_reviewer.presentation.tui.components.conversation_tree import (
+    ConversationTree,
+)
 from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
 from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationInput,
@@ -28,30 +34,35 @@ from pr_auto_reviewer.presentation.tui.components.navigation_controller import (
 from pr_auto_reviewer.presentation.tui.components.navigation_intent import (
     NavigationIntent,
 )
+from pr_auto_reviewer.presentation.tui.components.settings_services_port import (
+    SettingsServicesPort,
+)
+from pr_auto_reviewer.presentation.tui.components.status_error_formatter import (
+    StatusErrorFormatter,
+)
 from pr_auto_reviewer.presentation.tui.containers.navigation import (
     NavigationContainer,
     NavigationFocusTraversal,
     NavigationOrientation,
 )
-from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
-    ConversationBrowserPort,
+from pr_auto_reviewer.presentation.tui.screens.active_review_screen import (
+    ActiveReviewScreen,
 )
-from pr_auto_reviewer.presentation.tui.log_screen import LogScreen
-from pr_auto_reviewer.presentation.tui.navigation_help_screen import (
+from pr_auto_reviewer.presentation.tui.screens.capabilities_screen import (
+    CapabilitiesScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.log_screen import LogScreen
+from pr_auto_reviewer.presentation.tui.screens.navigation_help_screen import (
     NavigationHelpScreen,
 )
-from pr_auto_reviewer.presentation.tui.quit_confirmation_screen import (
+from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
+from pr_auto_reviewer.presentation.tui.screens.quit_confirmation_screen import (
     QuitConfirmationScreen,
 )
-from pr_auto_reviewer.presentation.tui.repositories_screen import RepositoriesScreen
-from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
-from pr_auto_reviewer.presentation.tui.settings_screen import SettingsScreen
-from pr_auto_reviewer.presentation.tui.settings_services_port import (
-    SettingsServicesPort,
+from pr_auto_reviewer.presentation.tui.screens.repositories_screen import (
+    RepositoriesScreen,
 )
-from pr_auto_reviewer.presentation.tui.status_error_formatter import (
-    StatusErrorFormatter,
-)
+from pr_auto_reviewer.presentation.tui.screens.settings_screen import SettingsScreen
 
 
 class StatusDashboard(App[None]):
@@ -138,6 +149,16 @@ class StatusDashboard(App[None]):
             event.stop()
             event.prevent_default()
             return True
+        if isinstance(focused, ConversationTree):
+            if focused.handle_navigation_key(event.key):
+                event.stop()
+                event.prevent_default()
+                return True
+            if event.key in {"up", "down", "left", "right"} or (
+                self._navigation_mode is NavigationMode.EMACS
+                and event.key in {"ctrl+n", "ctrl+p"}
+            ):
+                return False
         if self._move_focus_for_key(event, focused):
             return True
         if len(self.screen_stack) <= 1 and self._dispatch_dashboard_key(event):

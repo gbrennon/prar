@@ -15,17 +15,17 @@ from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationInput,
     NavigationMode,
 )
+from pr_auto_reviewer.presentation.tui.components.settings_services_port import (
+    SettingsServicesPort,
+)
 from pr_auto_reviewer.presentation.tui.containers.navigation import (
     NavigationContainer,
     NavigationOrientation,
 )
-from pr_auto_reviewer.presentation.tui.repository_management_screen import (
+from pr_auto_reviewer.presentation.tui.screens.repository_management_screen import (
     RepositoryManagementScreen,
 )
-from pr_auto_reviewer.presentation.tui.settings_services_port import (
-    SettingsServicesPort,
-)
-from pr_auto_reviewer.presentation.tui.snapshot_detail_screen import (
+from pr_auto_reviewer.presentation.tui.screens.snapshot_detail_screen import (
     SnapshotDetailScreen,
 )
 

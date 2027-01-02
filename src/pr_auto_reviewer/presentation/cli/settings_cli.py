@@ -30,7 +30,7 @@ from pr_auto_reviewer.infrastructure.config.toml_settings_store import (
 from pr_auto_reviewer.infrastructure.persistence.sqlite_persistence import (
     EncryptedSqliteSecretStore,
 )
-from pr_auto_reviewer.presentation.tui.settings_models import (
+from pr_auto_reviewer.presentation.tui.components.settings_models import (
     RepositoryCredentialStatus,
     SettingsSnapshot,
 )

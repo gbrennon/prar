@@ -23,28 +23,54 @@ from pr_auto_reviewer.domain.value_objects.daemon_runtime_status import (
     DaemonRuntimeStatus,
 )
 from pr_auto_reviewer.domain.value_objects.daemon_state import DaemonState
-from pr_auto_reviewer.presentation.tui.active_review_screen import ActiveReviewScreen
-from pr_auto_reviewer.presentation.tui.capabilities_screen import CapabilitiesScreen
+from pr_auto_reviewer.presentation.tui.components.conversation_tree import (
+    ConversationTree,
+)
 from pr_auto_reviewer.presentation.tui.components.navigation import NavigationMode
-from pr_auto_reviewer.presentation.tui.general_settings_screen import (
-    GeneralSettingsScreen,
-)
-from pr_auto_reviewer.presentation.tui.log_screen import LogScreen
-from pr_auto_reviewer.presentation.tui.quit_confirmation_screen import (
-    QuitConfirmationScreen,
-)
-from pr_auto_reviewer.presentation.tui.repositories_screen import RepositoriesScreen
-from pr_auto_reviewer.presentation.tui.settings_models import (
+from pr_auto_reviewer.presentation.tui.components.settings_models import (
     RepositoryCredentialStatus,
     SettingsSnapshot,
 )
-from pr_auto_reviewer.presentation.tui.status_dashboard import StatusDashboard
+from pr_auto_reviewer.presentation.tui.screens.active_review_screen import (
+    ActiveReviewScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.capabilities_screen import (
+    CapabilitiesScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.general_settings_screen import (
+    GeneralSettingsScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.log_screen import LogScreen
+from pr_auto_reviewer.presentation.tui.screens.quit_confirmation_screen import (
+    QuitConfirmationScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.repositories_screen import (
+    RepositoriesScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.status_dashboard import StatusDashboard
 
 
 class FocusNavigationScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         yield Button("First", id="first")
         yield Button("Second", id="second")
+
+
+class ConversationTreeScreen(Screen[None]):
+    def __init__(self, mode: NavigationMode) -> None:
+        super().__init__()
+        self._tree = ConversationTree("Conversations", mode=mode, id="conversation-tree")
+
+    def compose(self) -> ComposeResult:
+        yield self._tree
+        yield Button("After tree", id="after-tree")
+
+    def on_mount(self) -> None:
+        branch = self._tree.root.add("Branch", data="branch")
+        branch.add_leaf("Leaf", data="leaf")
+        self._tree.root.expand()
+        branch.expand()
+        self._tree.move_cursor(branch)
 
 
 class FakeSettings:
@@ -351,6 +377,80 @@ class TestStatusDashboard:
             assert pilot.app.focused is first
             await pilot.press("tab")
             assert pilot.app.focused is second
+
+    @pytest.mark.asyncio
+    async def test_focused_vim_tree_key_is_not_global_focus_traversal(self) -> None:
+        snapshot = DaemonStatusSnapshot(
+            runtime_status=None,
+            daemon_alive=False,
+            allowed_repositories=(),
+            capabilities=(),
+        )
+
+        async with StatusDashboard(
+            lambda: snapshot,
+            navigation_mode=NavigationMode.VIM,
+        ).run_test() as pilot:
+            screen = ConversationTreeScreen(NavigationMode.VIM)
+            pilot.app.push_screen(screen)
+            await pilot.pause()
+            tree = screen._tree
+            tree.focus()
+            branch = tree.root.children[0]
+            tree.move_cursor(branch)
+            await pilot.pause()
+
+            await pilot.press("h")
+
+            assert pilot.app.focused is tree
+            assert branch.is_expanded is False
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("mode", (NavigationMode.ARROWS, NavigationMode.EMACS))
+    async def test_focused_tree_arrows_remain_native(self, mode: NavigationMode) -> None:
+        snapshot = DaemonStatusSnapshot(
+            runtime_status=None,
+            daemon_alive=False,
+            allowed_repositories=(),
+            capabilities=(),
+        )
+
+        async with StatusDashboard(
+            lambda: snapshot,
+            navigation_mode=mode,
+        ).run_test() as pilot:
+            screen = ConversationTreeScreen(mode)
+            pilot.app.push_screen(screen)
+            await pilot.pause()
+            screen._tree.focus()
+
+            await pilot.press("down")
+
+            assert pilot.app.focused is screen._tree
+
+    @pytest.mark.asyncio
+    async def test_focused_emacs_tree_ctrl_navigation_remains_native(self) -> None:
+        snapshot = DaemonStatusSnapshot(
+            runtime_status=None,
+            daemon_alive=False,
+            allowed_repositories=(),
+            capabilities=(),
+        )
+
+        async with StatusDashboard(
+            lambda: snapshot,
+            navigation_mode=NavigationMode.EMACS,
+        ).run_test() as pilot:
+            screen = ConversationTreeScreen(NavigationMode.EMACS)
+            pilot.app.push_screen(screen)
+            await pilot.pause()
+            screen._tree.focus()
+
+            await pilot.press("ctrl+n")
+            assert pilot.app.focused is screen._tree
+
+            await pilot.press("ctrl+p")
+            assert pilot.app.focused is screen._tree
 
     @pytest.mark.asyncio
     async def test_renders_snapshot_panels_with_review_and_capability_details(

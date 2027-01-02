@@ -8,22 +8,20 @@ from textual.binding import BindingType
 from textual.widgets import Static
 
 from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
-from pr_auto_reviewer.presentation.tui.components.navigation import (
-    NavigationMode,
+from pr_auto_reviewer.presentation.tui.components.navigation import NavigationMode
+from pr_auto_reviewer.presentation.tui.components.settings_services_port import (
+    SettingsServicesPort,
 )
 from pr_auto_reviewer.presentation.tui.components.theme import TuiTheme
-from pr_auto_reviewer.presentation.tui.general_settings_screen import (
+from pr_auto_reviewer.presentation.tui.screens.general_settings_screen import (
     GeneralSettingsScreen,
 )
-from pr_auto_reviewer.presentation.tui.global_credentials_screen import (
+from pr_auto_reviewer.presentation.tui.screens.global_credentials_screen import (
     GlobalCredentialsScreen,
 )
-from pr_auto_reviewer.presentation.tui.repository_credentials_screen import (
-    RepositoryCredentialsScreen,
-)
 from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
-from pr_auto_reviewer.presentation.tui.settings_services_port import (
-    SettingsServicesPort,
+from pr_auto_reviewer.presentation.tui.screens.repository_credentials_screen import (
+    RepositoryCredentialsScreen,
 )
 
 
