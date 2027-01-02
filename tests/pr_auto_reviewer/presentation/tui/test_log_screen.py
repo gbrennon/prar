@@ -5,7 +5,7 @@ from textual.app import App, ComposeResult
 from textual.widgets import RichLog, Static
 
 from pr_auto_reviewer.presentation.tui.log_screen import LogScreen
-from pr_auto_reviewer.presentation.tui.navigation import NavigationMode
+from pr_auto_reviewer.presentation.tui.components.navigation import NavigationMode
 from pr_auto_reviewer.presentation.tui.theme import TuiTheme
 
 
