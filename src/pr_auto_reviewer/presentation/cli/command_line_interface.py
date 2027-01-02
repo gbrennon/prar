@@ -23,7 +23,7 @@ from ..composition_root import (
 from ..ipc.review_listener import ReviewListener
 from ..tui.components.navigation import NavigationMode
 from ..tui.components.navigation_controller import NavigationController
-from ..tui.status_dashboard import StatusDashboard
+from ..tui.screens.status_dashboard import StatusDashboard
 from .settings_cli import SettingsCli
 from .usage_argument_parser import UsageArgumentParser
 
