@@ -3,8 +3,8 @@ from __future__ import annotations
 from textual.app import ComposeResult
 from textual.widgets import Label, Static
 
-from pr_auto_reviewer.presentation.tui.containers.navigation import NavigationContainer
 from pr_auto_reviewer.presentation.tui.components.theme import TuiTheme
+from pr_auto_reviewer.presentation.tui.containers.navigation import NavigationContainer
 
 
 class ThemePanel(NavigationContainer):
