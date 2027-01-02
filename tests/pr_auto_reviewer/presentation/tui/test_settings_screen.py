@@ -12,7 +12,7 @@ from pr_auto_reviewer.presentation.tui.general_settings_screen import (
 from pr_auto_reviewer.presentation.tui.global_credentials_screen import (
     GlobalCredentialsScreen,
 )
-from pr_auto_reviewer.presentation.tui.navigation import (
+from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationInput,
     NavigationMode,
 )
