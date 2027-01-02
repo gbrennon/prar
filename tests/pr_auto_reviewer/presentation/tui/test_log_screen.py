@@ -6,7 +6,7 @@ from textual.widgets import RichLog, Static
 
 from pr_auto_reviewer.presentation.tui.components.navigation import NavigationMode
 from pr_auto_reviewer.presentation.tui.log_screen import LogScreen
-from pr_auto_reviewer.presentation.tui.theme import TuiTheme
+from pr_auto_reviewer.presentation.tui.components.theme import TuiTheme
 
 
 class LogApp(App[None]):
