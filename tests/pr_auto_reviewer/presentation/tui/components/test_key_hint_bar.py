@@ -1,5 +1,5 @@
+from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
 from pr_auto_reviewer.presentation.tui.components.navigation import NavigationMode
-from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
 
 
 def test_key_hint_bar_renders_navigation_mode_and_actions() -> None:
