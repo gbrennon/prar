@@ -6,15 +6,15 @@ from textual.widgets import Button, Input, Select
 from pr_auto_reviewer.application.dtos.responses.daemon_status_snapshot import (
     DaemonStatusSnapshot,
 )
+from pr_auto_reviewer.presentation.tui.components.navigation import (
+    NavigationInput,
+    NavigationMode,
+)
 from pr_auto_reviewer.presentation.tui.general_settings_screen import (
     GeneralSettingsScreen,
 )
 from pr_auto_reviewer.presentation.tui.global_credentials_screen import (
     GlobalCredentialsScreen,
-)
-from pr_auto_reviewer.presentation.tui.components.navigation import (
-    NavigationInput,
-    NavigationMode,
 )
 from pr_auto_reviewer.presentation.tui.repository_credentials_screen import (
     RepositoryCredentialsScreen,
