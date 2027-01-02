@@ -7,11 +7,13 @@ from textual.binding import Binding
 from textual.screen import ModalScreen
 from textual.widgets import Footer, Header, Static
 
-from pr_auto_reviewer.presentation.tui.navigation import (
+from pr_auto_reviewer.presentation.tui.components.navigation_controller import (
+    NavigationController,
+)
+from pr_auto_reviewer.presentation.tui.containers.navigation import (
     NavigationContainer,
     NavigationOrientation,
 )
-from pr_auto_reviewer.presentation.tui.navigation_controller import NavigationController
 
 
 class NavigationHelpScreen(ModalScreen[None]):

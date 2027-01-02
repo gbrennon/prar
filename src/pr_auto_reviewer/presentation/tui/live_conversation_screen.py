@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from textual.app import ComposeResult
 
+from pr_auto_reviewer.presentation.tui.components.navigation import (
+    NavigationMode,
+)
 from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
     ConversationBrowserPort,
     ConversationReview,
@@ -9,10 +12,7 @@ from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
 from pr_auto_reviewer.presentation.tui.conversation_content_view import (
     ConversationContentView,
 )
-from pr_auto_reviewer.presentation.tui.navigation import (
-    NavigationMode,
-    NavigationScreen,
-)
+from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
 
 
 class LiveConversationScreen(NavigationScreen):

@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 from textual.widgets import Static
 
-from pr_auto_reviewer.presentation.tui.navigation import NavigationMode
+from pr_auto_reviewer.presentation.tui.components.navigation import NavigationMode
 
 
 class KeyHintBar(Static):

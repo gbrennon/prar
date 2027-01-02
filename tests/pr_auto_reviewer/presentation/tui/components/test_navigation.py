@@ -4,15 +4,17 @@ import pytest
 from textual.app import App, ComposeResult
 from textual.widgets import Button
 
-from pr_auto_reviewer.presentation.tui.navigation import (
-    NavigationContainer,
-    NavigationFocusTraversal,
+from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationInput,
     NavigationMode,
-    NavigationOrientation,
-    NavigationScreen,
     NavigationSelect,
 )
+from pr_auto_reviewer.presentation.tui.containers.navigation import (
+    NavigationContainer,
+    NavigationFocusTraversal,
+    NavigationOrientation,
+)
+from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
 
 
 class NavigationTestApp(App[None]):

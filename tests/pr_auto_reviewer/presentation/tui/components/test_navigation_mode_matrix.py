@@ -9,8 +9,10 @@ from textual.events import Key
 from pr_auto_reviewer.application.dtos.responses.daemon_status_snapshot import (
     DaemonStatusSnapshot,
 )
-from pr_auto_reviewer.presentation.tui.active_review_screen import ActiveReviewScreen
-from pr_auto_reviewer.presentation.tui.navigation import (
+from pr_auto_reviewer.presentation.tui.active_review_screen import (
+    ActiveReviewScreen,
+)
+from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationInput,
     NavigationMode,
 )
@@ -20,7 +22,9 @@ from pr_auto_reviewer.presentation.tui.navigation_help_screen import (
 from pr_auto_reviewer.presentation.tui.quit_confirmation_screen import (
     QuitConfirmationScreen,
 )
-from pr_auto_reviewer.presentation.tui.repositories_screen import RepositoriesScreen
+from pr_auto_reviewer.presentation.tui.repositories_screen import (
+    RepositoriesScreen,
+)
 from pr_auto_reviewer.presentation.tui.status_dashboard import StatusDashboard
 
 
