@@ -25,7 +25,7 @@ from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
 from pr_auto_reviewer.presentation.tui.conversation_content_view import (
     ConversationContentView,
 )
-from pr_auto_reviewer.presentation.tui.navigation import (
+from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationMode,
     NavigationRichLog,
 )
