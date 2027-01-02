@@ -22,19 +22,20 @@ from pr_auto_reviewer.presentation.tui.conversation_browser_port import (
 )
 from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
 from pr_auto_reviewer.presentation.tui.log_screen import LogScreen
-from pr_auto_reviewer.presentation.tui.navigation import (
+from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
+from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationContainer,
     NavigationFocusTraversal,
     NavigationInput,
     NavigationMode,
     NavigationOrientation,
-    NavigationScreen,
+
 )
-from pr_auto_reviewer.presentation.tui.navigation_controller import NavigationController
-from pr_auto_reviewer.presentation.tui.navigation_help_screen import (
+from pr_auto_reviewer.presentation.tui.components.navigation_controller import NavigationController
+from pr_auto_reviewer.presentation.tui.components.navigation_help_screen import (
     NavigationHelpScreen,
 )
-from pr_auto_reviewer.presentation.tui.navigation_intent import NavigationIntent
+from pr_auto_reviewer.presentation.tui.components.navigation_intent import NavigationIntent
 from pr_auto_reviewer.presentation.tui.quit_confirmation_screen import (
     QuitConfirmationScreen,
 )
