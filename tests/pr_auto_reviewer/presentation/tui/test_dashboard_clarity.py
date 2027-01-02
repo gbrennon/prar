@@ -13,7 +13,7 @@ from pr_auto_reviewer.domain.value_objects.daemon_runtime_status import (
 )
 from pr_auto_reviewer.domain.value_objects.daemon_state import DaemonState
 from pr_auto_reviewer.presentation.tui.log_screen import LogScreen
-from pr_auto_reviewer.presentation.tui.navigation import (
+from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationContainer,
     NavigationOrientation,
 )
