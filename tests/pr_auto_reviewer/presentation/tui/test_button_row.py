@@ -3,7 +3,7 @@ from textual.app import App, ComposeResult
 from textual.widgets import Button
 
 from pr_auto_reviewer.presentation.tui.button_row import TuiButtonRow
-from pr_auto_reviewer.presentation.tui.components.navigation import (
+from pr_auto_reviewer.presentation.tui.containers.navigation import (
     NavigationOrientation,
 )
 
