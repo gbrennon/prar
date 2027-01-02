@@ -29,7 +29,7 @@ from pr_auto_reviewer.presentation.tui.general_settings_screen import (
     GeneralSettingsScreen,
 )
 from pr_auto_reviewer.presentation.tui.log_screen import LogScreen
-from pr_auto_reviewer.presentation.tui.navigation import NavigationMode
+from pr_auto_reviewer.presentation.tui.components.navigation import NavigationMode
 from pr_auto_reviewer.presentation.tui.quit_confirmation_screen import (
     QuitConfirmationScreen,
 )
