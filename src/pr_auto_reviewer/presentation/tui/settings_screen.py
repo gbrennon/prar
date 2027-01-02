@@ -14,9 +14,10 @@ from pr_auto_reviewer.presentation.tui.global_credentials_screen import (
     GlobalCredentialsScreen,
 )
 from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
-from pr_auto_reviewer.presentation.tui.navigation import (
+from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
+from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationMode,
-    NavigationScreen,
+
 )
 from pr_auto_reviewer.presentation.tui.repository_credentials_screen import (
     RepositoryCredentialsScreen,
