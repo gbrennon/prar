@@ -18,7 +18,7 @@ from pr_auto_reviewer.presentation.tui.containers.navigation import (
     NavigationContainer,
     NavigationOrientation,
 )
-from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
+from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
 from pr_auto_reviewer.presentation.tui.repository_management_screen import (
     RepositoryManagementScreen,
 )
