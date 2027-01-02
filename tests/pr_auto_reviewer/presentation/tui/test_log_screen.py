@@ -5,8 +5,8 @@ from textual.app import App, ComposeResult
 from textual.widgets import RichLog, Static
 
 from pr_auto_reviewer.presentation.tui.components.navigation import NavigationMode
-from pr_auto_reviewer.presentation.tui.log_screen import LogScreen
 from pr_auto_reviewer.presentation.tui.components.theme import TuiTheme
+from pr_auto_reviewer.presentation.tui.log_screen import LogScreen
 
 
 class LogApp(App[None]):
