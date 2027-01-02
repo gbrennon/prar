@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import ClassVar
+
+from textual.app import ComposeResult
+from textual.binding import BindingType
+from textual.widgets import Static
+
+from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
+from pr_auto_reviewer.presentation.tui.components.navigation import NavigationMode
+from pr_auto_reviewer.presentation.tui.components.settings_services_port import (
+    SettingsServicesPort,
+)
+from pr_auto_reviewer.presentation.tui.components.theme import TuiTheme
+from pr_auto_reviewer.presentation.tui.screens.general_settings_screen import (
+    GeneralSettingsScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.global_credentials_screen import (
+    GlobalCredentialsScreen,
+)
+from pr_auto_reviewer.presentation.tui.screens.navigation_screen import NavigationScreen
+from pr_auto_reviewer.presentation.tui.screens.repository_credentials_screen import (
+    RepositoryCredentialsScreen,
+)
+
+
+class SettingsScreen(NavigationScreen):
+    """Settings home screen with explicit actions and injected presentation tokens."""
+
+    CSS = """
+    Screen { layout: vertical; overflow-y: auto; }
+    #settings-title { margin: 1; text-style: bold; }
+    #settings-help { margin: 0 1; }
+    #action-status, #error { margin: 1; }
+    """
+    BINDINGS: ClassVar[list[BindingType]] = [
+        ("g", "general", "General"),
+        ("c", "global_credentials", "Global credentials"),
+        ("r", "repository_credentials", "Repository credentials"),
+        ("escape", "back", "Back"),
+    ]
+
+    def __init__(
+        self,
+        settings: SettingsServicesPort,
+        navigation_mode: NavigationMode,
+        on_navigation_mode_changed: Callable[[NavigationMode], None] | None = None,
+        theme: TuiTheme | None = None,
+    ) -> None:
+        super().__init__(navigation_mode)
+        self._settings = settings
+        self._on_navigation_mode_changed = on_navigation_mode_changed
+        self._theme = theme or TuiTheme()
+
+    def compose(self) -> ComposeResult:
+        yield Static("Settings", id="settings-title")
+        yield Static(
+            "Choose an action. Credential values are write-only.",
+            id="settings-help",
+        )
+        yield Static("", id="action-status")
+        yield Static("", id="error")
+        yield KeyHintBar(
+            self._navigation_mode,
+            (
+                ("g", "General"),
+                ("c", "Global credentials"),
+                ("r", "Repository credentials"),
+                ("escape", "Back"),
+            ),
+        )
+
+    def on_mount(self) -> None:
+        """Apply the shared theme to the settings home screen."""
+        self.styles.background = self._theme.screen
+        self.query_one("#settings-title", Static).styles.color = self._theme.text
+        self.query_one("#settings-help", Static).styles.color = self._theme.text_muted
+        self.query_one("#error", Static).styles.color = self._theme.error
+
+    def action_back(self) -> None:
+        """Return to the dashboard."""
+        self.app.pop_screen()
+
+    def action_general(self) -> None:
+        """Open general settings."""
+        self.app.push_screen(
+            GeneralSettingsScreen(
+                self._settings, self._navigation_mode, self._on_navigation_mode_changed
+            )
+        )
+
+    def action_global_credentials(self) -> None:
+        """Open global credentials."""
+        self.app.push_screen(
+            GlobalCredentialsScreen(self._settings, self._navigation_mode)
+        )
+
+    def action_repository_credentials(self) -> None:
+        """Open repository credentials."""
+        self.app.push_screen(
+            RepositoryCredentialsScreen(self._settings, self._navigation_mode)
+        )
