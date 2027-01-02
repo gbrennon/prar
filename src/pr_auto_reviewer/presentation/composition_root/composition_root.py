@@ -91,7 +91,7 @@ from pr_auto_reviewer.infrastructure.python_logger_adapter import NOTICE_LEVEL
 from pr_auto_reviewer.presentation.tui.status_snapshot_mapper import (
     StatusSnapshotMapper,
 )
-from pr_auto_reviewer.presentation.tui.status_text_formatter import StatusTextFormatter
+from pr_auto_reviewer.presentation.tui.components.status_text_formatter import StatusTextFormatter
 
 from ._shared import (
     CliRunner,
