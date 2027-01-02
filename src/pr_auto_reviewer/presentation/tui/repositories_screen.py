@@ -11,7 +11,7 @@ from pr_auto_reviewer.application.dtos.responses.daemon_status_snapshot import (
     DaemonStatusSnapshot,
 )
 from pr_auto_reviewer.presentation.tui.key_hint_bar import KeyHintBar
-from pr_auto_reviewer.presentation.tui.navigation import (
+from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationContainer,
     NavigationInput,
     NavigationMode,
