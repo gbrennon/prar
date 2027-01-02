@@ -7,11 +7,11 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.widgets import Select, Static
 
+from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
 from pr_auto_reviewer.presentation.tui.components.navigation import (
     NavigationMode,
     NavigationSelect,
 )
-from pr_auto_reviewer.presentation.tui.components.key_hint_bar import KeyHintBar
 from pr_auto_reviewer.presentation.tui.repository_management_port import (
     RepositoryManagementPort,
 )
